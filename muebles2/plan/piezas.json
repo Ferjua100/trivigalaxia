@@ -1,0 +1,4153 @@
+{
+ "version": 1,
+ "que": "64 piezas de casa, 16 mascotas, 4 vistas de ventana, 18 avatares y 8 marcos. Lo hace pruebas/hacer-piezas.py: no se toca a mano. Mismos campos que plan/muebles.json del planeta, más tipo, camino, juego y siCerrado.",
+ "medidas": "como en muebles.json: la habitación mide 1000 de ancho; w y h son del archivo entero (con su halo, si lo tiene); apoyos en tanto por uno del archivo",
+ "partidasDeLoQueQuieras": [
+  "games",
+  "pl:cw",
+  "cl:games",
+  "pl:birds",
+  "pl:royale"
+ ],
+ "piezas": [
+  {
+   "id": "i-torre-luz",
+   "tipo": "mueble",
+   "archivo": "piezas/i-torre-luz.webp",
+   "lamina": "1-juegos.png, fila 1, columna 1",
+   "nombre": "La torre con luz",
+   "donde": "suelo",
+   "w": 111,
+   "h": 208,
+   "hace": "luz",
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 1
+   },
+   "texto": "Termina 1 batalla de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-sillon-rey",
+   "tipo": "mueble",
+   "archivo": "piezas/i-sillon-rey.webp",
+   "lamina": "1-juegos.png, fila 1, columna 2",
+   "nombre": "El sillón del rey",
+   "donde": "suelo",
+   "w": 143,
+   "h": 207,
+   "hace": "bota",
+   "apoyos": [
+    {
+     "tipo": "asiento",
+     "x0": 0.23,
+     "x1": 0.74,
+     "y": 0.7
+    }
+   ],
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 2
+   },
+   "texto": "Termina 2 batallas de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-cofre-mesa",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cofre-mesa.webp",
+   "lamina": "1-juegos.png, fila 1, columna 3",
+   "nombre": "El cofre de viaje",
+   "donde": "suelo",
+   "w": 183,
+   "h": 174,
+   "hace": "tesoro",
+   "apoyos": [
+    {
+     "tipo": "mesa",
+     "x0": 0.11,
+     "x1": 0.42,
+     "y": 0.41
+    },
+    {
+     "tipo": "mesa",
+     "x0": 0.62,
+     "x1": 0.89,
+     "y": 0.41
+    }
+   ],
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 3
+   },
+   "texto": "Termina 3 batallas de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-escudos",
+   "tipo": "mueble",
+   "archivo": "piezas/i-escudos.webp",
+   "lamina": "1-juegos.png, fila 1, columna 4",
+   "nombre": "Los escudos y la espada",
+   "donde": "suelo",
+   "w": 183,
+   "h": 191,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 4
+   },
+   "texto": "Termina 4 batallas de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 34
+    },
+    "texto": "Ahora este juego está cerrado. Termina 34 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-perchero-rama",
+   "tipo": "mueble",
+   "archivo": "piezas/i-perchero-rama.webp",
+   "lamina": "1-juegos.png, fila 2, columna 1",
+   "nombre": "El perchero de rama",
+   "donde": "suelo",
+   "w": 108,
+   "h": 189,
+   "hace": "hojas",
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 5
+   },
+   "texto": "Acierta 5 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-nido",
+   "tipo": "mueble",
+   "archivo": "piezas/i-nido.webp",
+   "lamina": "1-juegos.png, fila 2, columna 2",
+   "nombre": "El nido de cojines",
+   "donde": "suelo",
+   "w": 193,
+   "h": 200,
+   "hace": "bota",
+   "apoyos": [
+    {
+     "tipo": "asiento",
+     "x0": 0.28,
+     "x1": 0.75,
+     "y": 0.68
+    }
+   ],
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 12
+   },
+   "texto": "Acierta 12 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-jaula-plantas",
+   "tipo": "mueble",
+   "archivo": "piezas/i-jaula-plantas.webp",
+   "lamina": "1-juegos.png, fila 2, columna 3",
+   "nombre": "La jaula de las plantas",
+   "donde": "suelo",
+   "w": 158,
+   "h": 183,
+   "hace": "hojas",
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 20
+   },
+   "texto": "Acierta 20 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-cajas-libros",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cajas-libros.webp",
+   "lamina": "1-juegos.png, fila 2, columna 4",
+   "nombre": "La librería de cajas",
+   "donde": "suelo",
+   "w": 168,
+   "h": 211,
+   "hace": "hojas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Libros",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "libros",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 24
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Libros. Las que aciertas cuentan más. O termina 24 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-mesa-ajedrez",
+   "tipo": "mueble",
+   "archivo": "piezas/i-mesa-ajedrez.webp",
+   "lamina": "1-juegos.png, fila 3, columna 1",
+   "nombre": "La mesa de ajedrez",
+   "donde": "suelo",
+   "w": 193,
+   "h": 189,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "ajedrez",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:games"
+      ],
+      "meta": 1
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:puzzles"
+      ],
+      "meta": 5
+     }
+    ]
+   },
+   "texto": "Termina 1 partida de ajedrez o resuelve 5 retos.",
+   "siCerrado": {
+    "modos": [
+     "chess",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-taburete-torre",
+   "tipo": "mueble",
+   "archivo": "piezas/i-taburete-torre.webp",
+   "lamina": "1-juegos.png, fila 3, columna 2",
+   "nombre": "El taburete torre",
+   "donde": "suelo",
+   "w": 88,
+   "h": 165,
+   "hace": "bota",
+   "apoyos": [
+    {
+     "tipo": "asiento",
+     "x0": 0.15,
+     "x1": 0.85,
+     "y": 0.1
+    }
+   ],
+   "camino": "juego",
+   "juego": "ajedrez",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:games"
+      ],
+      "meta": 2
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:puzzles"
+      ],
+      "meta": 10
+     }
+    ]
+   },
+   "texto": "Termina 2 partidas de ajedrez o resuelve 10 retos.",
+   "siCerrado": {
+    "modos": [
+     "chess",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-caballo-cojin",
+   "tipo": "mueble",
+   "archivo": "piezas/i-caballo-cojin.webp",
+   "lamina": "1-juegos.png, fila 3, columna 3",
+   "nombre": "El caballo de tela",
+   "donde": "suelo",
+   "w": 133,
+   "h": 142,
+   "hace": "bota",
+   "camino": "juego",
+   "juego": "ajedrez",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:games"
+      ],
+      "meta": 3
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:puzzles"
+      ],
+      "meta": 15
+     }
+    ]
+   },
+   "texto": "Termina 3 partidas de ajedrez o resuelve 15 retos.",
+   "siCerrado": {
+    "modos": [
+     "chess",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-castillo-cartas",
+   "tipo": "mueble",
+   "archivo": "piezas/i-castillo-cartas.webp",
+   "lamina": "1-juegos.png, fila 3, columna 4",
+   "nombre": "La mesa del castillo de cartas",
+   "donde": "suelo",
+   "w": 168,
+   "h": 194,
+   "hace": "brilla",
+   "apoyos": [
+    {
+     "tipo": "mesa",
+     "x0": 0.07,
+     "x1": 0.24,
+     "y": 0.47
+    }
+   ],
+   "camino": "juego",
+   "juego": "cartas",
+   "de": "La Última Carta",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:cards:games"
+    ],
+    "meta": 2
+   },
+   "texto": "Termina 2 partidas de La Última Carta.",
+   "siCerrado": {
+    "modos": [
+     "cards",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-barril-lapices",
+   "tipo": "mueble",
+   "archivo": "piezas/i-barril-lapices.webp",
+   "lamina": "1-juegos.png, fila 4, columna 1",
+   "nombre": "El barril de los lápices",
+   "donde": "suelo",
+   "w": 107,
+   "h": 169,
+   "hace": "confeti",
+   "camino": "juego",
+   "juego": "dibuja",
+   "de": "Dibuja y adivina",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:draw:games"
+    ],
+    "meta": 1
+   },
+   "texto": "Termina 1 partida de Dibuja y adivina.",
+   "siCerrado": {
+    "modos": [
+     "draw",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-taburete-pintor",
+   "tipo": "mueble",
+   "archivo": "piezas/i-taburete-pintor.webp",
+   "lamina": "1-juegos.png, fila 4, columna 2",
+   "nombre": "El taburete de pintar",
+   "donde": "suelo",
+   "w": 118,
+   "h": 154,
+   "hace": "confeti",
+   "camino": "juego",
+   "juego": "dibuja",
+   "de": "Dibuja y adivina",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:draw:games"
+    ],
+    "meta": 2
+   },
+   "texto": "Termina 2 partidas de Dibuja y adivina.",
+   "siCerrado": {
+    "modos": [
+     "draw",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-biombo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-biombo.webp",
+   "lamina": "1-juegos.png, fila 4, columna 3",
+   "nombre": "El biombo de colores",
+   "donde": "suelo",
+   "w": 219,
+   "h": 235,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "dibuja",
+   "de": "Dibuja y adivina",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:draw:games"
+    ],
+    "meta": 3
+   },
+   "texto": "Termina 3 partidas de Dibuja y adivina.",
+   "siCerrado": {
+    "modos": [
+     "draw",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-flexo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-flexo.webp",
+   "lamina": "1-juegos.png, fila 4, columna 4",
+   "nombre": "La lámpara lápiz",
+   "donde": "encima",
+   "w": 80,
+   "h": 99,
+   "hace": "luz",
+   "camino": "clase",
+   "juego": "deberes",
+   "de": "Deberes",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "deberes",
+      "meta": 1
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "ach:reviews"
+      ],
+      "meta": 2
+     }
+    ]
+   },
+   "texto": "Termina 1 tarea que te mande tu profe. Si no manda, haz 2 repasos.",
+   "siCerrado": {
+    "modos": [
+     "review"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora el Repaso está cerrado. Termina 1 tarea que te mande tu profe o 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-butaca-cine",
+   "tipo": "mueble",
+   "archivo": "piezas/i-butaca-cine.webp",
+   "lamina": "2-planetas.png, fila 1, columna 1",
+   "nombre": "La butaca del cine",
+   "donde": "suelo",
+   "w": 183,
+   "h": 195,
+   "hace": "palomitas",
+   "apoyos": [
+    {
+     "tipo": "asiento",
+     "x0": 0.48,
+     "x1": 0.83,
+     "y": 0.62
+    }
+   ],
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Palomitas",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "cine",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 25
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Palomitas. Las que aciertas cuentan más. O termina 25 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-camara-cine",
+   "tipo": "mueble",
+   "archivo": "piezas/i-camara-cine.webp",
+   "lamina": "2-planetas.png, fila 1, columna 2",
+   "nombre": "La cámara de cine",
+   "donde": "suelo",
+   "w": 118,
+   "h": 205,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Palomitas",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "cine",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 45
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Palomitas. Las que aciertas cuentan más. O termina 45 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "i-futbolin",
+   "tipo": "mueble",
+   "archivo": "piezas/i-futbolin.webp",
+   "lamina": "2-planetas.png, fila 1, columna 3",
+   "nombre": "El futbolín",
+   "donde": "suelo",
+   "w": 208,
+   "h": 176,
+   "hace": "bolas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Golazo",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "futbol",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 26
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Golazo. Las que aciertas cuentan más. O termina 26 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-porteria-libros",
+   "tipo": "mueble",
+   "archivo": "piezas/i-porteria-libros.webp",
+   "lamina": "2-planetas.png, fila 1, columna 4",
+   "nombre": "La portería de los libros",
+   "donde": "suelo",
+   "w": 214,
+   "h": 194,
+   "hace": "bolas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Golazo",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "futbol",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 46
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Golazo. Las que aciertas cuentan más. O termina 46 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "i-caldero",
+   "tipo": "mueble",
+   "archivo": "piezas/i-caldero.webp",
+   "lamina": "2-planetas.png, fila 2, columna 1",
+   "nombre": "El caldero de las pompas",
+   "donde": "suelo",
+   "w": 133,
+   "h": 194,
+   "hace": "burbujas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Hechizo",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "magia",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 26
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Hechizo. Las que aciertas cuentan más. O termina 26 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-pociones",
+   "tipo": "mueble",
+   "archivo": "piezas/i-pociones.webp",
+   "lamina": "2-planetas.png, fila 2, columna 2",
+   "nombre": "El armario de las pociones",
+   "donde": "suelo",
+   "w": 203,
+   "h": 206,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Hechizo",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "magia",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 46
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Hechizo. Las que aciertas cuentan más. O termina 46 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "i-escobas",
+   "tipo": "mueble",
+   "archivo": "piezas/i-escobas.webp",
+   "lamina": "2-planetas.png, fila 2, columna 3",
+   "nombre": "Las escobas",
+   "donde": "suelo",
+   "w": 143,
+   "h": 193,
+   "hace": "mece",
+   "camino": "juego",
+   "juego": "repaso",
+   "de": "Repasar",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "ach:review_cleared"
+    ],
+    "meta": 5
+   },
+   "texto": "En el Repaso, quita 5 preguntas de tu lista. Cada una se quita al acertarla 2 veces seguidas.",
+   "siCerrado": {
+    "modos": [
+     "review"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-bola-magica",
+   "tipo": "mueble",
+   "archivo": "piezas/i-bola-magica.webp",
+   "lamina": "2-planetas.png, fila 2, columna 4",
+   "nombre": "La bola mágica",
+   "donde": "suelo",
+   "w": 138,
+   "h": 182,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "reto",
+   "de": "El reto del día",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "ach:daily_done"
+    ],
+    "meta": 2
+   },
+   "texto": "Haz el reto del día 2 días. No hace falta que sean seguidos.",
+   "siCerrado": {
+    "modos": [
+     "daily"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-piano-pared",
+   "tipo": "mueble",
+   "archivo": "piezas/i-piano-pared.webp",
+   "lamina": "2-planetas.png, fila 3, columna 1",
+   "nombre": "El piano de pared",
+   "donde": "suelo",
+   "w": 225,
+   "h": 229,
+   "hace": "musica",
+   "apoyos": [
+    {
+     "tipo": "mesa",
+     "x0": 0.09,
+     "x1": 0.83,
+     "y": 0.05
+    }
+   ],
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Compás",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "musica",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 27
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Compás. Las que aciertas cuentan más. O termina 27 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-maquina-musica",
+   "tipo": "mueble",
+   "archivo": "piezas/i-maquina-musica.webp",
+   "lamina": "2-planetas.png, fila 3, columna 2",
+   "nombre": "La máquina de música",
+   "donde": "suelo",
+   "w": 144,
+   "h": 216,
+   "hace": "musica",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Compás",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "musica",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 47
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Compás. Las que aciertas cuentan más. O termina 47 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "i-arpa",
+   "tipo": "mueble",
+   "archivo": "piezas/i-arpa.webp",
+   "lamina": "2-planetas.png, fila 3, columna 3",
+   "nombre": "El arpa",
+   "donde": "suelo",
+   "w": 113,
+   "h": 200,
+   "hace": "musica",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Armonía",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "arte-musica",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 36
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Armonía. Las que aciertas cuentan más. O termina 36 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-escenario",
+   "tipo": "mueble",
+   "archivo": "piezas/i-escenario.webp",
+   "lamina": "2-planetas.png, fila 3, columna 4",
+   "nombre": "El escenario",
+   "donde": "suelo",
+   "w": 193,
+   "h": 210,
+   "hace": "musica",
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 3
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 30
+     }
+    ]
+   },
+   "texto": "Termina 3 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 30 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-maniqui-heroe",
+   "tipo": "mueble",
+   "archivo": "piezas/i-maniqui-heroe.webp",
+   "lamina": "2-planetas.png, fila 4, columna 1",
+   "nombre": "La capa de superhéroe",
+   "donde": "suelo",
+   "w": 99,
+   "h": 201,
+   "hace": "mece",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Súper",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "superheroes",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 28
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Súper. Las que aciertas cuentan más. O termina 28 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-cabina",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cabina.webp",
+   "lamina": "2-planetas.png, fila 4, columna 2",
+   "nombre": "La cabina azul",
+   "donde": "suelo",
+   "w": 129,
+   "h": 228,
+   "hace": "luz",
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 5
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 38
+     }
+    ]
+   },
+   "texto": "Termina 5 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 38 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-silla-jugar",
+   "tipo": "mueble",
+   "archivo": "piezas/i-silla-jugar.webp",
+   "lamina": "2-planetas.png, fila 4, columna 3",
+   "nombre": "La silla de jugar",
+   "donde": "suelo",
+   "w": 134,
+   "h": 223,
+   "hace": "bota",
+   "apoyos": [
+    {
+     "tipo": "asiento",
+     "x0": 0.36,
+     "x1": 0.87,
+     "y": 0.62
+    }
+   ],
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Píxel",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "videojuegos",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 29
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Píxel. Las que aciertas cuentan más. O termina 29 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-cubo-luz",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cubo-luz.webp",
+   "lamina": "2-planetas.png, fila 4, columna 4",
+   "nombre": "El cubo de luz",
+   "donde": "encima",
+   "w": 74,
+   "h": 92,
+   "hace": "luz",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Píxel",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "videojuegos",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 48
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Píxel. Las que aciertas cuentan más. O termina 48 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "i-bola-mundo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-bola-mundo.webp",
+   "lamina": "3-viajes.png, fila 1, columna 1",
+   "nombre": "La bola del mundo",
+   "donde": "suelo",
+   "w": 153,
+   "h": 192,
+   "hace": "gira",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Atlas",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "geo-mundo",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 36
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Atlas. Las que aciertas cuentan más. O termina 36 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-maleta",
+   "tipo": "mueble",
+   "archivo": "piezas/i-maleta.webp",
+   "lamina": "3-viajes.png, fila 1, columna 2",
+   "nombre": "La maleta de las pegatinas",
+   "donde": "suelo",
+   "w": 153,
+   "h": 128,
+   "hace": "bota",
+   "apoyos": [
+    {
+     "tipo": "mesa",
+     "x0": 0.13,
+     "x1": 0.38,
+     "y": 0.2
+    }
+   ],
+   "camino": "juego",
+   "juego": "viaje",
+   "de": "El Gran Viaje",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:board"
+    ],
+    "meta": 1
+   },
+   "texto": "Termina 1 partida de El Gran Viaje.",
+   "siCerrado": {
+    "modos": [
+     "board"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-poste-flechas",
+   "tipo": "mueble",
+   "archivo": "piezas/i-poste-flechas.webp",
+   "lamina": "3-viajes.png, fila 1, columna 3",
+   "nombre": "El poste de las flechas",
+   "donde": "suelo",
+   "w": 118,
+   "h": 163,
+   "hace": "mece",
+   "camino": "juego",
+   "juego": "viaje",
+   "de": "El Gran Viaje",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:board"
+    ],
+    "meta": 2
+   },
+   "texto": "Termina 2 partidas de El Gran Viaje.",
+   "siCerrado": {
+    "modos": [
+     "board"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-silla-globo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-silla-globo.webp",
+   "lamina": "3-viajes.png, fila 1, columna 4",
+   "nombre": "El columpio de colores",
+   "donde": "suelo",
+   "w": 159,
+   "h": 247,
+   "hace": "mece",
+   "apoyos": [
+    {
+     "tipo": "asiento",
+     "x0": 0.15,
+     "x1": 0.77,
+     "y": 0.69
+    }
+   ],
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 7
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 46
+     }
+    ]
+   },
+   "texto": "Termina 7 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 46 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-dino-huesos",
+   "tipo": "mueble",
+   "archivo": "piezas/i-dino-huesos.webp",
+   "lamina": "3-viajes.png, fila 2, columna 1",
+   "nombre": "El esqueleto de dinosaurio",
+   "donde": "suelo",
+   "w": 234,
+   "h": 193,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Rex",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "dinosaurios",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 30
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Rex. Las que aciertas cuentan más. O termina 30 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-huevo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-huevo.webp",
+   "lamina": "3-viajes.png, fila 2, columna 2",
+   "nombre": "El huevo gigante",
+   "donde": "suelo",
+   "w": 153,
+   "h": 147,
+   "hace": "bota",
+   "camino": "juego",
+   "juego": "todo",
+   "de": "De todo un poco",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "games",
+     "pl:cw",
+     "cl:games",
+     "pl:birds",
+     "pl:royale"
+    ],
+    "meta": 20
+   },
+   "texto": "Termina 20 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-columna-hiedra",
+   "tipo": "mueble",
+   "archivo": "piezas/i-columna-hiedra.webp",
+   "lamina": "3-viajes.png, fila 2, columna 3",
+   "nombre": "La columna con hiedra",
+   "donde": "suelo",
+   "w": 98,
+   "h": 156,
+   "hace": "hojas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Maravilla",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "monumentos",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 31
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Maravilla. Las que aciertas cuentan más. O termina 31 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-armario-faraon",
+   "tipo": "mueble",
+   "archivo": "piezas/i-armario-faraon.webp",
+   "lamina": "3-viajes.png, fila 2, columna 4",
+   "nombre": "El armario del faraón",
+   "donde": "suelo",
+   "w": 129,
+   "h": 218,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Cronos",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "historia",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 37
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Cronos. Las que aciertas cuentan más. O termina 37 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-armadura",
+   "tipo": "mueble",
+   "archivo": "piezas/i-armadura.webp",
+   "lamina": "3-viajes.png, fila 3, columna 1",
+   "nombre": "La armadura",
+   "donde": "suelo",
+   "w": 113,
+   "h": 225,
+   "hace": "brilla",
+   "camino": "torneo",
+   "juego": "torneo",
+   "de": "Torneos",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "torneo:terminados",
+       "cl:chess:tours"
+      ],
+      "meta": 2
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 48
+     }
+    ]
+   },
+   "texto": "Juega 2 torneos hasta el final, del Trivial o de ajedrez. Da igual en qué puesto quedes. O termina 48 partidas de lo que quieras.",
+   "rareza": "comun"
+  },
+  {
+   "id": "i-reloj-pie",
+   "tipo": "mueble",
+   "archivo": "piezas/i-reloj-pie.webp",
+   "lamina": "3-viajes.png, fila 3, columna 2",
+   "nombre": "El reloj de pie",
+   "donde": "suelo",
+   "w": 100,
+   "h": 255,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Tictac",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "relojes",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 38
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Tictac. Las que aciertas cuentan más. O termina 38 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-reloj-arena",
+   "tipo": "mueble",
+   "archivo": "piezas/i-reloj-arena.webp",
+   "lamina": "3-viajes.png, fila 3, columna 3",
+   "nombre": "El reloj de arena grande",
+   "donde": "suelo",
+   "w": 93,
+   "h": 162,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "crono",
+   "de": "Contrarreloj y Supervivencia",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:timeattack",
+     "pl:survival"
+    ],
+    "meta": 2
+   },
+   "texto": "Juega 2 partidas de Contrarreloj o de Supervivencia.",
+   "siCerrado": {
+    "modos": [
+     "timeattack+survival"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-cerdito",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cerdito.webp",
+   "lamina": "3-viajes.png, fila 3, columna 4",
+   "nombre": "La hucha cerdito",
+   "donde": "suelo",
+   "w": 128,
+   "h": 114,
+   "hace": "tesoro",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Hucha",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "dinero",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 32
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Hucha. Las que aciertas cuentan más. O termina 32 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-fuente",
+   "tipo": "mueble",
+   "archivo": "piezas/i-fuente.webp",
+   "lamina": "3-viajes.png, fila 4, columna 1",
+   "nombre": "La fuente de piedra",
+   "donde": "suelo",
+   "w": 199,
+   "h": 200,
+   "hace": "burbujas",
+   "camino": "clase",
+   "juego": "clan",
+   "de": "El clan",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "clan",
+      "meta": 1
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 24
+     }
+    ]
+   },
+   "texto": "Completa 1 misión del clan con tu clase. O termina 24 partidas de lo que quieras.",
+   "rareza": "comun"
+  },
+  {
+   "id": "i-vivero",
+   "tipo": "mueble",
+   "archivo": "piezas/i-vivero.webp",
+   "lamina": "3-viajes.png, fila 4, columna 2",
+   "nombre": "El invernadero pequeño",
+   "donde": "suelo",
+   "w": 198,
+   "h": 210,
+   "hace": "hojas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Verde",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "ecologia",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 39
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Verde. Las que aciertas cuentan más. O termina 39 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-mesa-tronco",
+   "tipo": "mueble",
+   "archivo": "piezas/i-mesa-tronco.webp",
+   "lamina": "3-viajes.png, fila 4, columna 3",
+   "nombre": "La mesa del bosque",
+   "donde": "suelo",
+   "w": 193,
+   "h": 138,
+   "apoyos": [
+    {
+     "tipo": "mesa",
+     "x0": 0.16,
+     "x1": 0.8,
+     "y": 0.19
+    }
+   ],
+   "camino": "juego",
+   "juego": "campana",
+   "de": "La campaña",
+   "como": {
+    "tipo": "estrellas",
+    "meta": 6
+   },
+   "texto": "Consigue 6 estrellas en la campaña.",
+   "siCerrado": {
+    "modos": [
+     "adventure"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-bosque-cristal",
+   "tipo": "mueble",
+   "archivo": "piezas/i-bosque-cristal.webp",
+   "lamina": "3-viajes.png, fila 4, columna 4",
+   "nombre": "El bosque de cristal",
+   "donde": "encima",
+   "w": 84,
+   "h": 106,
+   "hace": "hojas",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Vivaria",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "naturaleza",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 40
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Vivaria. Las que aciertas cuentan más. O termina 40 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-diana",
+   "tipo": "mueble",
+   "archivo": "piezas/i-diana.webp",
+   "lamina": "4-pared.png, fila 1, columna 1",
+   "nombre": "La diana de colores",
+   "donde": "pared",
+   "w": 117,
+   "h": 128,
+   "hace": "gira",
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 9
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 52
+     }
+    ]
+   },
+   "texto": "Termina 9 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 52 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-cuadro-volcan",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cuadro-volcan.webp",
+   "lamina": "4-pared.png, fila 1, columna 2",
+   "nombre": "El cuadro del volcán",
+   "donde": "pared",
+   "w": 112,
+   "h": 126,
+   "hace": "humo",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Probeta",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "laboratorio",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 32
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Probeta. Las que aciertas cuentan más. O termina 32 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-cuadro-barco",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cuadro-barco.webp",
+   "lamina": "4-pared.png, fila 1, columna 3",
+   "nombre": "El cuadro del barco",
+   "donde": "pared",
+   "w": 133,
+   "h": 113,
+   "hace": "mece",
+   "camino": "juego",
+   "juego": "crucis",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:cw"
+    ],
+    "meta": 3
+   },
+   "texto": "Termina 3 crucigramas, los que quieras.",
+   "siCerrado": {
+    "modos": [
+     "crosswords"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-balda-robots",
+   "tipo": "mueble",
+   "archivo": "piezas/i-balda-robots.webp",
+   "lamina": "4-pared.png, fila 1, columna 4",
+   "nombre": "La balda de los robots",
+   "donde": "pared",
+   "w": 153,
+   "h": 93,
+   "hace": "bota",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Ingenio",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "tecnologia",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 33
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Ingenio. Las que aciertas cuentan más. O termina 33 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-neon-estrella",
+   "tipo": "mueble",
+   "archivo": "piezas/i-neon-estrella.webp",
+   "lamina": "4-pared.png, fila 2, columna 1",
+   "nombre": "La estrella de luz",
+   "donde": "pared",
+   "w": 108,
+   "h": 107,
+   "hace": "luz",
+   "camino": "juego",
+   "juego": "escalera",
+   "de": "Escalera estelar",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:ladder"
+    ],
+    "meta": 2
+   },
+   "texto": "Juega 2 veces a la Escalera estelar y contesta 5 preguntas o más cada vez.",
+   "siCerrado": {
+    "modos": [
+     "ladder"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 16
+    },
+    "texto": "Ahora este juego está cerrado. Termina 16 partidas de lo que quieras."
+   },
+   "rareza": "comun"
+  },
+  {
+   "id": "i-neon-rayo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-neon-rayo.webp",
+   "lamina": "4-pared.png, fila 2, columna 2",
+   "nombre": "El rayo de luz",
+   "donde": "pared",
+   "w": 77,
+   "h": 131,
+   "hace": "luz",
+   "camino": "juego",
+   "juego": "crono",
+   "de": "Contrarreloj y Supervivencia",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:timeattack",
+     "pl:survival"
+    ],
+    "meta": 4
+   },
+   "texto": "Juega 4 partidas de Contrarreloj o de Supervivencia.",
+   "siCerrado": {
+    "modos": [
+     "timeattack+survival"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-reloj-anillo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-reloj-anillo.webp",
+   "lamina": "4-pared.png, fila 2, columna 3",
+   "nombre": "El reloj planeta",
+   "donde": "pared",
+   "w": 127,
+   "h": 80,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "semanas",
+   "de": "Un poco cada semana",
+   "como": {
+    "tipo": "semanas",
+    "meta": 3
+   },
+   "texto": "Juega en 3 semanas distintas. No hace falta que sean seguidas.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-mapa-tesoro",
+   "tipo": "mueble",
+   "archivo": "piezas/i-mapa-tesoro.webp",
+   "lamina": "4-pared.png, fila 2, columna 4",
+   "nombre": "El mapa del tesoro",
+   "donde": "pared",
+   "w": 142,
+   "h": 129,
+   "hace": "tesoro",
+   "camino": "juego",
+   "juego": "crucis",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:cw"
+    ],
+    "meta": 6
+   },
+   "texto": "Termina 6 crucigramas, los que quieras.",
+   "siCerrado": {
+    "modos": [
+     "crosswords"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-alfombra-ajedrez",
+   "tipo": "mueble",
+   "archivo": "piezas/i-alfombra-ajedrez.webp",
+   "lamina": "4-pared.png, fila 3, columna 1",
+   "nombre": "La alfombra de ajedrez",
+   "donde": "alfombra",
+   "w": 334,
+   "h": 213,
+   "camino": "juego",
+   "juego": "ajedrez",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:games"
+      ],
+      "meta": 4
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:puzzles"
+      ],
+      "meta": 20
+     }
+    ]
+   },
+   "texto": "Termina 4 partidas de ajedrez o resuelve 20 retos.",
+   "siCerrado": {
+    "modos": [
+     "chess",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 34
+    },
+    "texto": "Ahora este juego está cerrado. Termina 34 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-planeta-pared",
+   "tipo": "mueble",
+   "archivo": "piezas/i-planeta-pared.webp",
+   "lamina": "4-pared.png, fila 3, columna 2",
+   "nombre": "El planeta de pared",
+   "donde": "pared",
+   "w": 132,
+   "h": 71,
+   "hace": "gira",
+   "camino": "juego",
+   "juego": "escalera",
+   "de": "Escalera estelar",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:ladder"
+    ],
+    "meta": 4
+   },
+   "texto": "Juega 4 veces a la Escalera estelar y contesta 5 preguntas o más cada vez.",
+   "siCerrado": {
+    "modos": [
+     "ladder"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-alfombra-campo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-alfombra-campo.webp",
+   "lamina": "4-pared.png, fila 3, columna 3",
+   "nombre": "La alfombra campo de fútbol",
+   "donde": "alfombra",
+   "w": 345,
+   "h": 147,
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Olimpia",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "deportes",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 41
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Olimpia. Las que aciertas cuentan más. O termina 41 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "i-cartas-pared",
+   "tipo": "mueble",
+   "archivo": "piezas/i-cartas-pared.webp",
+   "lamina": "4-pared.png, fila 3, columna 4",
+   "nombre": "Las cuatro cartas",
+   "donde": "pared",
+   "w": 127,
+   "h": 75,
+   "hace": "brilla",
+   "camino": "juego",
+   "juego": "cartas",
+   "de": "La Última Carta",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:cards:games"
+    ],
+    "meta": 6
+   },
+   "texto": "Termina 6 partidas de La Última Carta.",
+   "siCerrado": {
+    "modos": [
+     "cards",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-lampara-globo",
+   "tipo": "mueble",
+   "archivo": "piezas/i-lampara-globo.webp",
+   "lamina": "4-pared.png, fila 4, columna 1",
+   "nombre": "La lámpara globo",
+   "donde": "techo",
+   "w": 140,
+   "h": 208,
+   "hace": "luz",
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 2
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 26
+     }
+    ]
+   },
+   "texto": "Termina 2 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 26 partidas de lo que quieras.",
+   "rareza": "comun"
+  },
+  {
+   "id": "i-bola-espejos",
+   "tipo": "mueble",
+   "archivo": "piezas/i-bola-espejos.webp",
+   "lamina": "4-pared.png, fila 4, columna 2",
+   "nombre": "La bola de espejos",
+   "donde": "techo",
+   "w": 113,
+   "h": 166,
+   "hace": "brilla",
+   "camino": "torneo",
+   "juego": "torneo",
+   "de": "Torneos",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "torneo:terminados",
+       "cl:chess:tours"
+      ],
+      "meta": 1
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 34
+     }
+    ]
+   },
+   "texto": "Juega 1 torneo hasta el final, del Trivial o de ajedrez. Da igual en qué puesto quedes. O termina 34 partidas de lo que quieras.",
+   "rareza": "comun"
+  },
+  {
+   "id": "i-lampara-luna",
+   "tipo": "mueble",
+   "archivo": "piezas/i-lampara-luna.webp",
+   "lamina": "4-pared.png, fila 4, columna 3",
+   "nombre": "La lámpara luna",
+   "donde": "techo",
+   "w": 127,
+   "h": 184,
+   "hace": "luz",
+   "camino": "juego",
+   "juego": "reto",
+   "de": "El reto del día",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "ach:daily_done"
+    ],
+    "meta": 5
+   },
+   "texto": "Haz el reto del día 5 días. No hace falta que sean seguidos.",
+   "siCerrado": {
+    "modos": [
+     "daily"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "i-avioneta",
+   "tipo": "mueble",
+   "archivo": "piezas/i-avioneta.webp",
+   "lamina": "4-pared.png, fila 4, columna 4",
+   "nombre": "La avioneta",
+   "donde": "techo",
+   "w": 173,
+   "h": 165,
+   "hace": "mece",
+   "camino": "juego",
+   "juego": "todo",
+   "de": "De todo un poco",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "games",
+     "pl:cw",
+     "cl:games",
+     "pl:birds",
+     "pl:royale"
+    ],
+    "meta": 10
+   },
+   "texto": "Termina 10 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "m-panda-rojo",
+   "tipo": "mascota",
+   "archivo": "piezas/m-panda-rojo.webp",
+   "lamina": "5-mascotas.png, fila 1, columna 1",
+   "nombre": "El panda rojo",
+   "camino": "juego",
+   "juego": "cartas",
+   "de": "La Última Carta",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:cards:games"
+    ],
+    "meta": 4
+   },
+   "texto": "Termina 4 partidas de La Última Carta.",
+   "siCerrado": {
+    "modos": [
+     "cards",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "m-buho",
+   "tipo": "mascota",
+   "archivo": "piezas/m-buho.webp",
+   "lamina": "5-mascotas.png, fila 1, columna 2",
+   "nombre": "El búho con gafas",
+   "camino": "clase",
+   "juego": "deberes",
+   "de": "Deberes",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "deberes",
+      "meta": 5
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "ach:reviews"
+      ],
+      "meta": 8
+     }
+    ]
+   },
+   "texto": "Termina 5 tareas que te mande tu profe. Si no manda, haz 8 repasos.",
+   "siCerrado": {
+    "modos": [
+     "review"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora el Repaso está cerrado. Termina 5 tareas que te mande tu profe o 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "m-dragon",
+   "tipo": "mascota",
+   "archivo": "piezas/m-dragon.webp",
+   "lamina": "5-mascotas.png, fila 1, columna 3",
+   "nombre": "El dragón",
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 5
+   },
+   "texto": "Termina 5 batallas de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 40
+    },
+    "texto": "Ahora este juego está cerrado. Termina 40 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "m-perezoso",
+   "tipo": "mascota",
+   "archivo": "piezas/m-perezoso.webp",
+   "lamina": "5-mascotas.png, fila 1, columna 4",
+   "nombre": "El perezoso con almohada",
+   "camino": "juego",
+   "juego": "semanas",
+   "de": "Un poco cada semana",
+   "como": {
+    "tipo": "semanas",
+    "meta": 6
+   },
+   "texto": "Juega en 6 semanas distintas. No hace falta que sean seguidas.",
+   "rareza": "raro"
+  },
+  {
+   "id": "m-perro-robot",
+   "tipo": "mascota",
+   "archivo": "piezas/m-perro-robot.webp",
+   "lamina": "5-mascotas.png, fila 2, columna 1",
+   "nombre": "El cachorro robot",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Ingenio",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "tecnologia",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 49
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Ingenio. Las que aciertas cuentan más. O termina 49 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "m-ajolote",
+   "tipo": "mascota",
+   "archivo": "piezas/m-ajolote.webp",
+   "lamina": "5-mascotas.png, fila 2, columna 2",
+   "nombre": "El ajolote",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Abisal",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "oceanos",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 42
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Abisal. Las que aciertas cuentan más. O termina 42 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "m-elefante",
+   "tipo": "mascota",
+   "archivo": "piezas/m-elefante.webp",
+   "lamina": "5-mascotas.png, fila 2, columna 3",
+   "nombre": "El elefante con flor",
+   "camino": "clase",
+   "juego": "clan",
+   "de": "El clan",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "clan",
+      "meta": 3
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 48
+     }
+    ]
+   },
+   "texto": "Completa 3 misiones del clan con tu clase. O termina 48 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "m-nutria",
+   "tipo": "mascota",
+   "archivo": "piezas/m-nutria.webp",
+   "lamina": "5-mascotas.png, fila 2, columna 4",
+   "nombre": "La nutria con concha",
+   "camino": "juego",
+   "juego": "viaje",
+   "de": "El Gran Viaje",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:board"
+    ],
+    "meta": 4
+   },
+   "texto": "Termina 4 partidas de El Gran Viaje.",
+   "siCerrado": {
+    "modos": [
+     "board"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "m-fenix",
+   "tipo": "mascota",
+   "archivo": "piezas/m-fenix.webp",
+   "lamina": "5-mascotas.png, fila 3, columna 1",
+   "nombre": "El pollito de fuego",
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 40
+   },
+   "texto": "Acierta 40 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 46
+    },
+    "texto": "Ahora este juego está cerrado. Termina 46 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "m-camaleon",
+   "tipo": "mascota",
+   "archivo": "piezas/m-camaleon.webp",
+   "lamina": "5-mascotas.png, fila 3, columna 2",
+   "nombre": "El camaleón",
+   "camino": "juego",
+   "juego": "dibuja",
+   "de": "Dibuja y adivina",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:draw:games"
+    ],
+    "meta": 4
+   },
+   "texto": "Termina 4 partidas de Dibuja y adivina.",
+   "siCerrado": {
+    "modos": [
+     "draw",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 34
+    },
+    "texto": "Ahora este juego está cerrado. Termina 34 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "m-foca",
+   "tipo": "mascota",
+   "archivo": "piezas/m-foca.webp",
+   "lamina": "5-mascotas.png, fila 3, columna 3",
+   "nombre": "La foca",
+   "camino": "torneo",
+   "juego": "torneo",
+   "de": "Torneos",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "torneo:terminados",
+       "cl:chess:tours"
+      ],
+      "meta": 2
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 48
+     }
+    ]
+   },
+   "texto": "Juega 2 torneos hasta el final, del Trivial o de ajedrez. Da igual en qué puesto quedes. O termina 48 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "m-capibara",
+   "tipo": "mascota",
+   "archivo": "piezas/m-capibara.webp",
+   "lamina": "5-mascotas.png, fila 3, columna 4",
+   "nombre": "La capibara con naranja",
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 12
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 54
+     }
+    ]
+   },
+   "texto": "Termina 12 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 54 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "m-pulpo",
+   "tipo": "mascota",
+   "archivo": "piezas/m-pulpo.webp",
+   "lamina": "5-mascotas.png, fila 4, columna 1",
+   "nombre": "El pulpo con sombrero",
+   "camino": "juego",
+   "juego": "crucis",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:cw"
+    ],
+    "meta": 10
+   },
+   "texto": "Termina 10 crucigramas, los que quieras.",
+   "siCerrado": {
+    "modos": [
+     "crosswords"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 34
+    },
+    "texto": "Ahora este juego está cerrado. Termina 34 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "m-oveja",
+   "tipo": "mascota",
+   "archivo": "piezas/m-oveja.webp",
+   "lamina": "5-mascotas.png, fila 4, columna 2",
+   "nombre": "La oveja de estrellas",
+   "camino": "juego",
+   "juego": "escalera",
+   "de": "Escalera estelar",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:ladder"
+    ],
+    "meta": 5
+   },
+   "texto": "Juega 5 veces a la Escalera estelar y contesta 5 preguntas o más cada vez.",
+   "siCerrado": {
+    "modos": [
+     "ladder"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "m-dino-azul",
+   "tipo": "mascota",
+   "archivo": "piezas/m-dino-azul.webp",
+   "lamina": "5-mascotas.png, fila 4, columna 3",
+   "nombre": "El dinosaurio azul",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Rex",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "dinosaurios",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 50
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Rex. Las que aciertas cuentan más. O termina 50 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "m-estrella",
+   "tipo": "mascota",
+   "archivo": "piezas/m-estrella.webp",
+   "lamina": "5-mascotas.png, fila 4, columna 4",
+   "nombre": "La estrellita",
+   "camino": "juego",
+   "juego": "campana",
+   "de": "La campaña",
+   "como": {
+    "tipo": "estrellas",
+    "meta": 16
+   },
+   "texto": "Consigue 16 estrellas en la campaña.",
+   "siCerrado": {
+    "modos": [
+     "adventure"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "v-mar",
+   "tipo": "vista",
+   "archivo": "piezas/v-mar.webp",
+   "lamina": "6-vistas.png, fila 1, columna 1",
+   "nombre": "El fondo del mar",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Abisal",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "oceanos",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 34
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Abisal. Las que aciertas cuentan más. O termina 34 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "v-bosque",
+   "tipo": "vista",
+   "archivo": "piezas/v-bosque.webp",
+   "lamina": "6-vistas.png, fila 1, columna 2",
+   "nombre": "El bosque de las setas",
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 30
+   },
+   "texto": "Acierta 30 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 40
+    },
+    "texto": "Ahora este juego está cerrado. Termina 40 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "v-aurora",
+   "tipo": "vista",
+   "archivo": "piezas/v-aurora.webp",
+   "lamina": "6-vistas.png, fila 2, columna 1",
+   "nombre": "La aurora de la montaña",
+   "camino": "juego",
+   "juego": "semanas",
+   "de": "Un poco cada semana",
+   "como": {
+    "tipo": "semanas",
+    "meta": 10
+   },
+   "texto": "Juega en 10 semanas distintas. No hace falta que sean seguidas.",
+   "rareza": "epico"
+  },
+  {
+   "id": "v-galaxia",
+   "tipo": "vista",
+   "archivo": "piezas/v-galaxia.webp",
+   "lamina": "6-vistas.png, fila 2, columna 2",
+   "nombre": "La galaxia",
+   "camino": "torneo",
+   "juego": "torneo",
+   "de": "Torneos",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "torneo:terminados",
+       "cl:chess:tours"
+      ],
+      "meta": 3
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 52
+     }
+    ]
+   },
+   "texto": "Juega 3 torneos hasta el final, del Trivial o de ajedrez. Da igual en qué puesto quedes. O termina 52 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "av-leon",
+   "tipo": "avatar",
+   "archivo": "piezas/av-leon.webp",
+   "lamina": "7-avatares-a.png, fila 1, columna 1",
+   "nombre": "El león con corona",
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 7
+   },
+   "texto": "Termina 7 batallas de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 46
+    },
+    "texto": "Ahora este juego está cerrado. Termina 46 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "av-cabra",
+   "tipo": "avatar",
+   "archivo": "piezas/av-cabra.webp",
+   "lamina": "7-avatares-a.png, fila 1, columna 2",
+   "nombre": "La cabra maga",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Hechizo",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "magia",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 42
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Hechizo. Las que aciertas cuentan más. O termina 42 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "av-ardilla",
+   "tipo": "avatar",
+   "archivo": "piezas/av-ardilla.webp",
+   "lamina": "7-avatares-a.png, fila 1, columna 3",
+   "nombre": "La ardilla caballero",
+   "camino": "torneo",
+   "juego": "torneo",
+   "de": "Torneos",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "torneo:terminados",
+       "cl:chess:tours"
+      ],
+      "meta": 1
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 28
+     }
+    ]
+   },
+   "texto": "Juega 1 torneo hasta el final, del Trivial o de ajedrez. Da igual en qué puesto quedes. O termina 28 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "av-mapache",
+   "tipo": "avatar",
+   "archivo": "piezas/av-mapache.webp",
+   "lamina": "7-avatares-a.png, fila 2, columna 1",
+   "nombre": "El mapache pintor",
+   "camino": "juego",
+   "juego": "dibuja",
+   "de": "Dibuja y adivina",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:draw:games"
+    ],
+    "meta": 5
+   },
+   "texto": "Termina 5 partidas de Dibuja y adivina.",
+   "siCerrado": {
+    "modos": [
+     "draw",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 40
+    },
+    "texto": "Ahora este juego está cerrado. Termina 40 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "av-caballo",
+   "tipo": "avatar",
+   "archivo": "piezas/av-caballo.webp",
+   "lamina": "7-avatares-a.png, fila 2, columna 2",
+   "nombre": "El caballo con bufanda",
+   "camino": "juego",
+   "juego": "ajedrez",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:games"
+      ],
+      "meta": 5
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:puzzles"
+      ],
+      "meta": 25
+     }
+    ]
+   },
+   "texto": "Termina 5 partidas de ajedrez o resuelve 25 retos.",
+   "siCerrado": {
+    "modos": [
+     "chess",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 40
+    },
+    "texto": "Ahora este juego está cerrado. Termina 40 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "av-loro",
+   "tipo": "avatar",
+   "archivo": "piezas/av-loro.webp",
+   "lamina": "7-avatares-a.png, fila 2, columna 3",
+   "nombre": "El loro detective",
+   "camino": "juego",
+   "juego": "crucis",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:cw"
+    ],
+    "meta": 8
+   },
+   "texto": "Termina 8 crucigramas, los que quieras.",
+   "siCerrado": {
+    "modos": [
+     "crosswords"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 28
+    },
+    "texto": "Ahora este juego está cerrado. Termina 28 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "av-hipopotamo",
+   "tipo": "avatar",
+   "archivo": "piezas/av-hipopotamo.webp",
+   "lamina": "7-avatares-a.png, fila 3, columna 1",
+   "nombre": "El hipopótamo portero",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Golazo",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "futbol",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 43
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Golazo. Las que aciertas cuentan más. O termina 43 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "av-flamenco",
+   "tipo": "avatar",
+   "archivo": "piezas/av-flamenco.webp",
+   "lamina": "7-avatares-a.png, fila 3, columna 2",
+   "nombre": "El flamenco con cascos",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Compás",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "musica",
+      "meta": 40
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 44
+     }
+    ]
+   },
+   "texto": "Contesta 40 preguntas del Planeta Compás. Las que aciertas cuentan más. O termina 44 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "av-topo",
+   "tipo": "avatar",
+   "archivo": "piezas/av-topo.webp",
+   "lamina": "7-avatares-a.png, fila 3, columna 3",
+   "nombre": "El topo explorador",
+   "camino": "juego",
+   "juego": "repaso",
+   "de": "Repasar",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "ach:review_cleared"
+    ],
+    "meta": 12
+   },
+   "texto": "En el Repaso, quita 12 preguntas de tu lista. Cada una se quita al acertarla 2 veces seguidas.",
+   "siCerrado": {
+    "modos": [
+     "review"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 22
+    },
+    "texto": "Ahora este juego está cerrado. Termina 22 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "av-oso-polar",
+   "tipo": "avatar",
+   "archivo": "piezas/av-oso-polar.webp",
+   "lamina": "8-avatares-b.png, fila 1, columna 1",
+   "nombre": "El oso polar científico",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Probeta",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "laboratorio",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 51
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Probeta. Las que aciertas cuentan más. O termina 51 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "av-tigre",
+   "tipo": "avatar",
+   "archivo": "piezas/av-tigre.webp",
+   "lamina": "8-avatares-b.png, fila 1, columna 2",
+   "nombre": "La tigresa heroína",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Súper",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "superheroes",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 52
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Súper. Las que aciertas cuentan más. O termina 52 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "av-elefante",
+   "tipo": "avatar",
+   "archivo": "piezas/av-elefante.webp",
+   "lamina": "8-avatares-b.png, fila 1, columna 3",
+   "nombre": "El elefante con gorra",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Personajes Célebres",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "personajes",
+      "meta": 30
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 35
+     }
+    ]
+   },
+   "texto": "Contesta 30 preguntas del Planeta Personajes Célebres. Las que aciertas cuentan más. O termina 35 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "av-erizo",
+   "tipo": "avatar",
+   "archivo": "piezas/av-erizo.webp",
+   "lamina": "8-avatares-b.png, fila 2, columna 1",
+   "nombre": "El erizo cocinero",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Sabor",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "alimentacion",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 52
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Sabor. Las que aciertas cuentan más. O termina 52 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "av-cocodrilo",
+   "tipo": "avatar",
+   "archivo": "piezas/av-cocodrilo.webp",
+   "lamina": "8-avatares-b.png, fila 2, columna 2",
+   "nombre": "El cocodrilo viajero",
+   "camino": "juego",
+   "juego": "viaje",
+   "de": "El Gran Viaje",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:board"
+    ],
+    "meta": 5
+   },
+   "texto": "Termina 5 partidas de El Gran Viaje.",
+   "siCerrado": {
+    "modos": [
+     "board"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 34
+    },
+    "texto": "Ahora este juego está cerrado. Termina 34 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "av-koala",
+   "tipo": "avatar",
+   "archivo": "piezas/av-koala.webp",
+   "lamina": "8-avatares-b.png, fila 2, columna 3",
+   "nombre": "La koala piloto",
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 25
+   },
+   "texto": "Acierta 25 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 34
+    },
+    "texto": "Ahora este juego está cerrado. Termina 34 partidas de lo que quieras."
+   },
+   "rareza": "raro"
+  },
+  {
+   "id": "av-marciano",
+   "tipo": "avatar",
+   "archivo": "piezas/av-marciano.webp",
+   "lamina": "8-avatares-b.png, fila 3, columna 1",
+   "nombre": "El marciano de tres ojos",
+   "camino": "online",
+   "juego": "online",
+   "de": "Jugar en línea",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "pl:online"
+      ],
+      "meta": 10
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 50
+     }
+    ]
+   },
+   "texto": "Termina 10 partidas en línea, con otras personas, al juego que quieras. Cada día cuentan hasta 3. O termina 50 partidas de lo que quieras.",
+   "rareza": "raro"
+  },
+  {
+   "id": "av-ciervo",
+   "tipo": "avatar",
+   "archivo": "piezas/av-ciervo.webp",
+   "lamina": "8-avatares-b.png, fila 3, columna 2",
+   "nombre": "El ciervo con flores",
+   "camino": "juego",
+   "juego": "semanas",
+   "de": "Un poco cada semana",
+   "como": {
+    "tipo": "semanas",
+    "meta": 14
+   },
+   "texto": "Juega en 14 semanas distintas. No hace falta que sean seguidas.",
+   "rareza": "epico"
+  },
+  {
+   "id": "av-tiburon",
+   "tipo": "avatar",
+   "archivo": "piezas/av-tiburon.webp",
+   "lamina": "8-avatares-b.png, fila 3, columna 3",
+   "nombre": "El tiburón buceador",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Abisal",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "oceanos",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 53
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Abisal. Las que aciertas cuentan más. O termina 53 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-castillo",
+   "tipo": "marco",
+   "archivo": "piezas/ma-castillo.webp",
+   "lamina": "9-marcos-a.png, fila 1, columna 1",
+   "nombre": "El castillo",
+   "camino": "juego",
+   "juego": "royale",
+   "de": "Operation Royale",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "pl:royale"
+    ],
+    "meta": 9
+   },
+   "texto": "Termina 9 batallas de Operation Royale. Da igual ganar o perder.",
+   "siCerrado": {
+    "modos": [
+     "torres"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 52
+    },
+    "texto": "Ahora este juego está cerrado. Termina 52 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-nido",
+   "tipo": "marco",
+   "archivo": "piezas/ma-nido.webp",
+   "lamina": "9-marcos-a.png, fila 1, columna 2",
+   "nombre": "El nido de plumas",
+   "camino": "juego",
+   "juego": "birds",
+   "de": "Multiplica Birds",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "birds:bien"
+    ],
+    "meta": 45
+   },
+   "texto": "Acierta 45 multiplicaciones en Multiplica Birds.",
+   "siCerrado": {
+    "modos": [
+     "birds"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 52
+    },
+    "texto": "Ahora este juego está cerrado. Termina 52 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-ajedrez",
+   "tipo": "marco",
+   "archivo": "piezas/ma-ajedrez.webp",
+   "lamina": "9-marcos-a.png, fila 2, columna 1",
+   "nombre": "El tablero",
+   "camino": "juego",
+   "juego": "ajedrez",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:games"
+      ],
+      "meta": 7
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "cl:chess:puzzles"
+      ],
+      "meta": 35
+     }
+    ]
+   },
+   "texto": "Termina 7 partidas de ajedrez o resuelve 35 retos.",
+   "siCerrado": {
+    "modos": [
+     "chess",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 46
+    },
+    "texto": "Ahora este juego está cerrado. Termina 46 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-lapices",
+   "tipo": "marco",
+   "archivo": "piezas/ma-lapices.webp",
+   "lamina": "9-marcos-a.png, fila 2, columna 2",
+   "nombre": "La rueda de lápices",
+   "camino": "juego",
+   "juego": "dibuja",
+   "de": "Dibuja y adivina",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "cl:draw:games"
+    ],
+    "meta": 7
+   },
+   "texto": "Termina 7 partidas de Dibuja y adivina.",
+   "siCerrado": {
+    "modos": [
+     "draw",
+     "classics"
+    ],
+    "como": {
+     "tipo": "contador",
+     "claves": [
+      "games",
+      "pl:cw",
+      "cl:games",
+      "pl:birds",
+      "pl:royale"
+     ],
+     "meta": 46
+    },
+    "texto": "Ahora este juego está cerrado. Termina 46 partidas de lo que quieras."
+   },
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-laurel",
+   "tipo": "marco",
+   "archivo": "piezas/ma-laurel.webp",
+   "lamina": "10-marcos-b.png, fila 1, columna 1",
+   "nombre": "El laurel de campeones",
+   "camino": "torneo",
+   "juego": "copa",
+   "de": "Ganar una copa",
+   "como": {
+    "tipo": "copas",
+    "meta": 1
+   },
+   "texto": "Gana una copa en un torneo: la del Trivial, la Copa Galaxia con tu equipo o la Copa de Ajedrez.",
+   "rareza": "legendario"
+  },
+  {
+   "id": "ma-libros",
+   "tipo": "marco",
+   "archivo": "piezas/ma-libros.webp",
+   "lamina": "10-marcos-b.png, fila 1, columna 2",
+   "nombre": "El corro de libros",
+   "camino": "juego",
+   "juego": "planeta",
+   "de": "Planeta Libros",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "planeta",
+      "id": "libros",
+      "meta": 50
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 54
+     }
+    ]
+   },
+   "texto": "Contesta 50 preguntas del Planeta Libros. Las que aciertas cuentan más. O termina 54 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-cuerdas",
+   "tipo": "marco",
+   "archivo": "piezas/ma-cuerdas.webp",
+   "lamina": "10-marcos-b.png, fila 2, columna 1",
+   "nombre": "Las cuerdas del clan",
+   "camino": "clase",
+   "juego": "clan",
+   "de": "El clan",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "clan",
+      "meta": 5
+     },
+     {
+      "tipo": "contador",
+      "claves": [
+       "games",
+       "pl:cw",
+       "cl:games",
+       "pl:birds",
+       "pl:royale"
+      ],
+      "meta": 54
+     }
+    ]
+   },
+   "texto": "Completa 5 misiones del clan con tu clase. O termina 54 partidas de lo que quieras.",
+   "rareza": "epico"
+  },
+  {
+   "id": "ma-planetas",
+   "tipo": "marco",
+   "archivo": "piezas/ma-planetas.webp",
+   "lamina": "10-marcos-b.png, fila 2, columna 2",
+   "nombre": "La vuelta a los planetas",
+   "camino": "juego",
+   "juego": "todo",
+   "de": "De todo un poco",
+   "como": {
+    "tipo": "contador",
+    "claves": [
+     "games",
+     "pl:cw",
+     "cl:games",
+     "pl:birds",
+     "pl:royale"
+    ],
+    "meta": 40
+   },
+   "texto": "Termina 40 partidas de lo que quieras.",
+   "rareza": "raro"
+  }
+ ]
+}

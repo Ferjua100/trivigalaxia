@@ -10,7 +10,8 @@ Rama `main`, versión 28: https://trivigalaxia.onrender.com. Cada subida a `main
 |---|---|
 | `salida-23` | Publicada el 1 de enero de 2027 (Operation Royale, carga de Birds, cuentas de golpe, pantalla completa). Ya está en `main` |
 | `birds-pantalla` | Ya unida y publicada en la 23 |
-| `temporadas` y `planeta-fiesta` | Temporadas y el planeta Fiesta para Carnaval, para el 25 de enero. Hay que ponerlas al día con `main` |
+| `carnaval` | Temporada de Carnaval (25-ene a 28-feb), con el planeta Fiesta ya unido a la versión 28. Reglas y reparto en `carnaval/plan/`. En construcción desde el 2 de enero |
+| `temporadas` y `planeta-fiesta` | Anteriores a `carnaval`; ya no hacen falta |
 
 ## Por hacer, en orden
 1. La 27 ya está publicada (2 de enero de 2027): la Liga de Operation Royale se abre con 200 copas y, en portátil, la operación va a la derecha.
@@ -32,3 +33,7 @@ Rama `main`, versión 28: https://trivigalaxia.onrender.com. Cada subida a `main
 - No guardar en este repositorio, que es público, contraseñas ni datos de personas.
 
 En `encargos/` están las decisiones con más detalle; en cada uno manda lo último escrito.
+
+
+## Segunda tanda de recompensas (110)
+Dibujadas, recortadas y con su regla en `muebles2/`. Entran después del planeta de la clase. Falta decidir si todas a la vez o por tandas.

@@ -101,8 +101,8 @@ export function openIntro(ctx, { onClose } = {}) {
     h('ul.td-intro-rules', {},
       h('li', {}, '⏱️ 3 minutos. Si hay empate: ¡muerte súbita! El próximo touchdown gana.'),
       h('li', {}, '🃏 Cada carta hace lo mismo de siempre. No hay torres: ¡defiende tu zona!'),
-      h('li.td-intro-math', {}, '📋 Antes de cada partido, Calentamiento del entrenador: 3 multiplicaciones. ¡Cada acierto te da +1 de energía al empezar! (Puedes saltarlo.)'),
-      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 multiplicaciones. ¡Si las aciertas todas, ganas el doble de monedas!'),
+      h('li.td-intro-math', {}, '📋 Antes de cada partido, Calentamiento del entrenador: 3 operaciones. ¡Cada acierto te da +1 de energía al empezar! (Puedes saltarlo.)'),
+      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 operaciones. ¡Si las aciertas todas, ganas el doble de monedas!'),
       h('li', {}, '🧮 Durante el partido no hay preguntas: ¡solo a jugar!')));
   sfx(ctx, 'whoosh');
   return ctx.ui.modal.open({ title: '¿Cómo se juega?', content: body, className: 'modal-wide.td-intro-modal',
@@ -212,7 +212,7 @@ function pendingPrizeBlock(ctx) {
   for (let n = cfg.questions; n >= 1; n--) rows.push(h('li', {}, h('b', {}, `${n} acierto${n === 1 ? '' : 's'}:`), ` ${prizeLabel(prizeMultiplier(n, content))}`));
   return h('section.td-prize.td-prize-pending', { dataset: { prizeKey: pr.key } },
     h('div.td-prize-title', {}, '💰 ¡Tienes una ronda de premio!'),
-    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
+    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} operaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
     h('ul.td-prize-table', {}, rows),
     h('div.td-prize-total', {}, 'Monedas del partido: ', h('b', {}, `💰 ${fmtN(pr.baseGold)}`)),
     h('div.td-prize-btns', {},
@@ -239,7 +239,7 @@ function statsBlock(ctx) {
   return h('section.td-stats', {},
     h('div.td-mathcount', { dataset: { tdMath: String(mathN) } },
       h('span.td-mathcount-ic', { 'aria-hidden': 'true' }, '🧮'),
-      h('span.td-mathcount-txt', {}, 'Multiplicaciones acertadas: ', h('b', {}, fmtN(mathN))),
+      h('span.td-mathcount-txt', {}, 'Operaciones acertadas: ', h('b', {}, fmtN(mathN))),
       h('small.td-mathcount-sub', {}, 'Calentamientos, rondas de premio y cofres')),
     h('div.td-stats-grid', {}, items.map((it) => h(`div.td-stat.is-${it.id}`, {}, h('b.td-stat-val', {}, it.value), h('span.td-stat-lbl', {}, it.label), it.sub ? h('small.td-stat-sub', {}, it.sub) : null))),
     (top || hist.length) ? h('div.td-stats-extra', {},
@@ -445,7 +445,7 @@ function chestsTab(ctx) {
       (td.chests || []).map((c) => h('div.td-chesttype', {},
         imgWithFallback(c.image, { emoji: '🎁', color: c.color || '#8d6e63', className: 'td-chesttype-img', alt: c.name }),
         h('div', {}, h('b', {}, c.name), h('small', {}, c.description || ''),
-          c.mathLock ? h('small.td-chest-math', {}, '🧮 Se abre con un reto de multiplicar (fuera del partido).') : null,
+          c.mathLock ? h('small.td-chest-math', {}, '🧮 Se abre con un reto de operaciones (fuera del partido).') : null,
           h('small.dim', {}, c.id === (td.winChest || 'td_cofre_balon') ? `Cada ${every} victorias.` : c.id === td.stadiumChest ? 'En el camino de estadios y en misiones.' : c.id === td.championChest ? 'En los grandes premios del camino.' : '')))),
       h('button.btn.btn-blue.btn-small', { onclick: () => { sfx(ctx, 'tap'); ctx.router.go('chests'); } }, '🎁 Ver todos mis cofres')));
 }

@@ -40,3 +40,5 @@
 .cl-create-card[hidden] { display: none; }
 /* En un portátil bajo (1366×657) «Buscar batalla de guerra» quedaba cortado: si se puede pulsar, se queda a la vista */
 @media (min-width: 900px) and (max-height: 720px) { .cw-search:not(:disabled) { position: sticky; bottom: 8px; z-index: 3; } }
+/* volver al mapa de juegos: en amarillo, para que no se confunda con «Logros» y «Menú» */
+.lb-square.is-mapa { background: linear-gradient(180deg, #ffe27a, #ffc928 60%, #e89c0c); }

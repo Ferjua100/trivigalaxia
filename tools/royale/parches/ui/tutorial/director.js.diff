@@ -38,6 +38,11 @@
 +      { targets: ['.bottom-nav [data-nav="missions"]'], text: 'En <b>Misiones</b> 📜 tienes retos nuevos cada día y cada semana. ¡Dan monedas y cofres!' },
 +      { targets: ['.bottom-nav [data-nav="shop"]'], text: `En la <b>Tienda</b> 🏪 cambias monedas 💰 por cartas y cofres. Aquí <b>nunca</b> se usa dinero de verdad.` },
        { targets: ['.home-trophies', '.tb-trophies'], text: 'Estos son tus <b>trofeos 🏆</b>. Solo la <b>Subida de trofeos</b> (el botón ¡BATALLA!) los cambia: si ganas, subes copas y llegas a <b>nuevas arenas</b>; si pierdes, bajan un poquito… pero nunca por debajo de tu arena.' },
+@@ -446,3 +447,3 @@
+   const SLIDES = [
+-    { emoji: '👑', title: '¡Bienvenido al reino!', text: 'Eres un aprendiz de héroe. Con tus cartas y el poder de las <b>multiplicaciones</b> ganarás batallas y descubrirás los reinos.', scene: ['🏰', '✖️', '🏰'] },
++    { emoji: '👑', title: '¡Bienvenido al reino!', text: 'Eres un aprendiz de héroe. Con tus cartas y el poder de las <b>operaciones</b> ganarás batallas y descubrirás los reinos.', scene: ['🏰', '✖️', '🏰'] },
+     { emoji: '🦉', title: '¡Hola, soy el Profe Búho!', text: 'Te acompañaré en tus primeros pasos. Cuando te señale algo con la <b>mano 👆</b>, ¡tócalo!', scene: ['🦉', '👆', '✨'] },
 @@ -473,3 +474,3 @@
        } }, 'Saltar tutorial'),
 -      onAccount && ctx.account?.state === 'guest' ? h('button.tuto-skip.tuto-account', { onclick: () => { sfx(ctx, 'click'); m?.close('account'); } }, '☁️ Ya tengo cuenta') : null));

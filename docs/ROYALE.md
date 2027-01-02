@@ -31,15 +31,17 @@ npm run royale:juntar                                        # con --comprobar, 
 
 | | Cuántos | Qué son |
 |---|---|---|
-| Parches | 68 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
+| Parches | 88 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
 | Sustituidos | 3 | Su cuenta y su nube, el programa de Firebase y las reglas de su base: los hace `royale/casa/juego/` |
 | Quitados | 3 | La pantalla de cuenta, y las de clases y alumnos del profe: eso lo lleva MultiGalaxia |
 
 Lo que se nota al jugar:
 
-- En el inicio, el botón «Cuenta» es «Mapa», y lleva al mapa de juegos. También se puede volver desde la bienvenida del tutorial y desde Ajustes.
+- En el inicio, el botón «Cuenta» es «← Mapa», en amarillo, y lleva al mapa de juegos. También se puede volver desde la bienvenida del tutorial y desde Ajustes.
+- En un portátil hay además un botón «Volver al mapa» a la izquierda, fuera del marco (`public/js/views/royale.js`), donde en Multiplica Birds: desde 1340px de ancho en todas las pantallas menos en un combate, y desde 1276px solo en el inicio, que es más estrecho. Donde no cabe sin tapar, no sale.
 - En vez de oro y gemas hay un solo contador: las monedas de la cuenta (§6). Cada pantalla es la misma, con una pastilla en lugar de dos. El «+» de arriba lleva al regalo del día.
 - El nombre es el de la cuenta: no se cambia dentro.
+- Se dice «operaciones», no «multiplicaciones»: en `royale/src` con parches y en el contenido al juntar (`enOperaciones`, en `tools/royale/monedas.mjs`). Se quedan «tablas de multiplicar» y los nombres de cada operación en los ajustes y estadísticas del profe.
 - La Zona del profesor se abre con cuenta de profe, sin PIN. Un alumno ve un candado.
 - Online y Clan dicen «¡Muy pronto!» en su propia pantalla (§7).
 - En Ajustes no está «Empezar de cero»: lo hace el profe (§4).
@@ -47,7 +49,7 @@ Lo que se nota al jugar:
 
 - Se llega también desde la tienda común (`#/tienda?juego=torres` → `#/torres?abrir=tienda`): empieza en su tienda, con un botón «Otras tiendas» para volver. Con el tutorial sin acabar, primero el tutorial.
 
-El combate, las operaciones, las cartas, los trofeos, las misiones, los logros, el contenido y los estilos no llevan ni una línea cambiada: lo mira `tests/unit/royale-copia.test.js`, que además los quita todos y compara cada archivo con su huella.
+El combate, las operaciones, las cartas, los trofeos, las misiones, los logros, el contenido y los estilos no llevan ni una línea cambiada en `royale/` (el contenido se adapta al juntar): lo mira `tests/unit/royale-copia.test.js`, que además los quita todos y compara cada archivo con su huella.
 
 **Para cambiar algo del juego**, en este orden:
 

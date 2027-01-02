@@ -1,3 +1,8 @@
+@@ -33,3 +33,3 @@
+     const t = Number(m[1]);
+-    return { id, kind: 'training', title: `Entrena la tabla del ${t}`, description: `Resuelve ${TRAIN_TARGET} multiplicaciones de la tabla del ${t} en Entrenamiento.`,
++    return { id, kind: 'training', title: `Entrena la tabla del ${t}`, description: `Resuelve ${TRAIN_TARGET} operaciones de la tabla del ${t} en Entrenamiento.`,
+       icon: '🎯', params: { table: t, target: TRAIN_TARGET }, reward: { gold: 60, xp: 30 } };
 @@ -198,3 +198,3 @@
        const t = challengeType(cd); const q = cd.params || {};
 -      if (t === 'battle' && (q.modeId || 'classic') === p.modeId && !q.modifiers && (DIFF_RANK[p.difficulty] ?? 1) >= (DIFF_RANK[q.difficulty] ?? 0)) complete(cd.id);

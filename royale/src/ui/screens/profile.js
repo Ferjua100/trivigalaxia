@@ -183,7 +183,7 @@ function render(ctx) {
     ...((st.draftBattles || 0) > 0 ? [['🃏', 'Victorias en Elección', `${fmt(st.draftWins || 0)} de ${fmt(st.draftBattles || 0)}`, 'win']] : []),
     ...leagueStat(ctx),
     ...duoStat(ctx),
-    ['⏱️', 'Tiempo de juego', formatPlayTime(st.playTimeSec || 0), ''], ['✖️', 'Multiplicaciones correctas', fmt(ms.totals?.correct || 0), 'math'], ['🎯', 'Precisión', `${Math.round((ms.accuracy || 0) * 100)} %`, 'math'],
+    ['⏱️', 'Tiempo de juego', formatPlayTime(st.playTimeSec || 0), ''], ['✖️', 'Operaciones correctas', fmt(ms.totals?.correct || 0), 'math'], ['🎯', 'Precisión', `${Math.round((ms.accuracy || 0) * 100)} %`, 'math'],
   ];
   const history = [...(s.battleHistory || [])].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 10);
   const fav = favoriteCard(ctx);

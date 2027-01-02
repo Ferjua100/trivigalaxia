@@ -164,6 +164,11 @@
 +        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Las monedas son de muestra, y lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
 +          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
        section('🔊', 'Sonido',
+@@ -272,3 +146,3 @@
+           h('span.set-row-icon', {}, '🎚️'),
+-          h('div.set-row-text', {}, h('div.set-row-title', {}, 'Dificultad de las operaciones'), h('div.set-row-hint', {}, locked ? '🔒 Tu profe ha fijado la dificultad.' : 'Cambia lo difíciles que son las multiplicaciones.')),
++          h('div.set-row-text', {}, h('div.set-row-title', {}, 'Dificultad de las operaciones'), h('div.set-row-hint', {}, locked ? '🔒 Tu profe ha fijado la dificultad.' : 'Cambia lo difíciles que son las operaciones.')),
+           h('div.set-row-ctrl', {}, lockWrap(seg(MATH_DIFFICULTIES, mathDiff, (d) => { if (ctx.math?.setDifficulty?.(d) === false) ctx.ui.toast.show('La dificultad está bloqueada por tu profe.', { icon: '🔒', type: 'warn' }); }, { disabled: locked }), locked))),
 @@ -288,13 +162,9 @@
        section('🧑', 'Jugador',
 -        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', h('button.btn.btn-small.btn-blue', { onclick: () => editName(ctx, () => render(ctx)) }, 'Cambiar')),
@@ -181,8 +186,10 @@
 -          h('div.set-logo', {}, 'Multiplication', h('span', {}, 'Royale')),
 +          h('div.set-logo', {}, ROYALE_NAME.split(' ')[0], h('span', {}, ROYALE_NAME.split(' ')[1])),
            h('div.set-versions', {},
-@@ -306,3 +176,3 @@
-             h('p', {}, 'Un juego para aprender las tablas de multiplicar jugando, pensado para 3.º de Primaria.'),
+@@ -305,4 +175,4 @@
+             h('h3', {}, 'Créditos'),
+-            h('p', {}, 'Un juego para aprender las tablas de multiplicar jugando, pensado para 3.º de Primaria.'),
 -            h('p.dim', {}, 'Diseño, programación, música y efectos de sonido sintetizados: equipo de Multiplication Royale. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).'),
++            h('p', {}, 'Un juego para practicar las operaciones jugando, pensado para 3.º de Primaria.'),
 +            h('p.dim', {}, `Diseño, programación, música y efectos de sonido sintetizados: equipo de ${ROYALE_NAME}. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).`),
              h('p.dim', {}, '¡Gracias por jugar y por practicar cada día! ✖️💙')))))));

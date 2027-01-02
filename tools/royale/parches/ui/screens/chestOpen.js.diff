@@ -11,6 +11,11 @@
 -    ? { type: 'dup', id: it.id, rarity: it.rarity, gems: it.compensation?.gems || 0, gold: it.compensation?.gold || 0, shards: it.compensation?.shards || null, compensation: it.compensation }
 +    ? { type: 'dup', id: it.id, rarity: it.rarity, gold: it.compensation?.gold || 0, shards: it.compensation?.shards || null, compensation: it.compensation }
      : { type: 'cosmetic', id: it.id, rarity: it.rarity }));
+@@ -58,3 +55,3 @@
+       h('div.co-lock-runes', {}, ['×', '7', '=', '8', '×', '5'].map((r, i) => h(`span.r${i}`, {}, r)))),
+-    h('h2.co-lock-title', {}, failed ? '¡Casi! El hechizo resiste…' : lock.title ? `${lock.title} ¡Este cofre se abre con multiplicaciones!` : '¡Este cofre mágico está cerrado con un hechizo de multiplicar!'),
++    h('h2.co-lock-title', {}, failed ? '¡Casi! El hechizo resiste…' : lock.title ? `${lock.title} ¡Este cofre se abre con operaciones!` : '¡Este cofre mágico está cerrado con un hechizo de operaciones!'),
+     h('p.co-lock-text', {}, failed
 @@ -63,3 +60,3 @@
          : `Acierta ${lock.minCorrect ?? lock.questions} de ${lock.questions} operaciones para romper el hechizo.`),
 -    h('p.co-lock-bonus', {}, '✨ Si las aciertas todas: ¡+10 % de oro extra!'),

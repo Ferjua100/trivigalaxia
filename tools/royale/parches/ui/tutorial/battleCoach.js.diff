@@ -1,0 +1,18 @@
+@@ -143,5 +143,5 @@
+     const p = st.players[0];
+-    await talk({ title: `${ctx.tutorial?.practice?.(1)?.icon || '🧮'} Batalla de práctica 2: El poder de las tablas`, text: '¡Hoy vas a descubrir el <b>poder de las multiplicaciones</b>!' });
++    await talk({ title: `${ctx.tutorial?.practice?.(1)?.icon || '🧮'} Batalla de práctica 2: El poder de las tablas`, text: '¡Hoy vas a descubrir el <b>poder de las operaciones</b>!' });
+     const gateName = ctx.content.cardsById?.[p.hand[0]]?.name || 'esta carta';
+-    await talk({ targets: [slot(0)], text: `¿Ves el símbolo <b>×</b> en las <b>${gateName}</b>? Las cartas con <b>×</b> son mágicas: al jugarlas te saldrá una <b>multiplicación</b>. Si aciertas, ¡salen <b>POTENCIADAS</b> ⚡ (más fuertes)!` });
++    await talk({ targets: [slot(0)], text: `¿Ves el símbolo <b>×</b> en las <b>${gateName}</b>? Las cartas con <b>×</b> son mágicas: al jugarlas te saldrá una <b>operación</b>. Si aciertas, ¡salen <b>POTENCIADAS</b> ⚡ (más fuertes)!` });
+     const tGate = st.time;
+@@ -149,3 +149,3 @@
+     await act({ targets: [slot(0), myHalf], gesture: { from: slot(0), to: nearBridge(14.5) }, pointer: false,
+-      text: `¡Pruébalo! Arrastra la carta que brilla (<b>${gateName}</b>) al campo y responde la multiplicación.`, hint: '✋ Arrastra la carta que brilla',
++      text: `¡Pruébalo! Arrastra la carta que brilla (<b>${gateName}</b>) al campo y responde la operación.`, hint: '✋ Arrastra la carta que brilla',
+       wrongHint: `✋ ¡Esa no! Arrastra la que brilla: ${gateName} ✨`,
+@@ -235,3 +235,3 @@
+         const r = await coach.step({ mode: 'tap', targets: [btn], skippable: !replay,
+-          text: `¡Su botón brilla! <b>Púlsalo</b> y acierta la multiplicación para lanzar <b>${label}</b> ☄️.`, hint: '👆 Pulsa el botón del poder' });
++          text: `¡Su botón brilla! <b>Púlsalo</b> y acierta la operación para lanzar <b>${label}</b> ☄️.`, hint: '👆 Pulsa el botón del poder' });
+         setPaused(false);

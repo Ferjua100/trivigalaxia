@@ -80,7 +80,7 @@ function infoBody(ctx, def) {
     boost ? h('p.chest-info-note', {}, `🎉 ¡Incluye el bonus de ${boost.eventName || 'evento'}!`) : null,
     h('p.chest-info-note', {}, '🏟️ Las cartas salen de las arenas que ya has desbloqueado.'),
     odds.guaranteed ? h('div.chest-info-guarantee', {}, '⭐ ', `¡Al menos ${odds.guaranteed.count || 1} carta ${(RARITY_LABEL[odds.guaranteed.rarity] || '').toLowerCase()} seguro!`) : null,
-    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} multiplicaciones para abrirlo. ¡Si las aciertas todas, +10 % de monedas!`)) : null,
+    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} operaciones para abrirlo. ¡Si las aciertas todas, +10 % de monedas!`)) : null,
   ];
 }
 
@@ -214,7 +214,7 @@ export function openChestModal(ctx, uid, { returnTo } = {}) {
         ctx.chests.canExpress(uid)
           ? h('p.chest-info-note', {}, ctx.chests.expressProgress(uid).answered
             ? `🧠 Reto exprés a medias: te ${ctx.chests.expressProgress(uid).left === 1 ? 'queda 1 pregunta' : `quedan ${ctx.chests.expressProgress(uid).left} preguntas`}. ¡Cada acierto quita el ${Math.round(EXPRESS_CUT_PER_CORRECT * 100)} % del tiempo!`
-            : `🧠 Reto exprés: ${EXPRESS_QUESTIONS} multiplicaciones. ¡Cada acierto quita el ${Math.round(EXPRESS_CUT_PER_CORRECT * 100)} % del tiempo! (Solo una vez por cofre)`)
+            : `🧠 Reto exprés: ${EXPRESS_QUESTIONS} operaciones. ¡Cada acierto quita el ${Math.round(EXPRESS_CUT_PER_CORRECT * 100)} % del tiempo! (Solo una vez por cofre)`)
           : h('p.chest-info-note', {}, '🧠 Ya hiciste el Reto exprés en este cofre.')));
       return;
     }
@@ -271,7 +271,7 @@ function slotEl(ctx, entry, i) {
   h('div.chest-slot-glow'),
   lesson ? h('div.chest-lesson-tag', {}, '🎓 ¡Lo has ganado!') : isFestivalGift(entry) ? h('div.chest-lesson-tag.chest-gift-tag', {}, '🎉 ¡Regalo del Festival!') : null,
   h('div.chest-slot-art', {}, chestArt(def)),
-  def.mathLock ? h('div.chest-slot-spell', { title: 'Con reto de multiplicar' }, '🔮') : null,
+  def.mathLock ? h('div.chest-slot-spell', { title: 'Con reto de operaciones' }, '🔮') : null,
   h('div.chest-slot-name', {}, chestDisplayName(entry, def)),
   chestStatusEl(entry),
   h('button.chest-slot-info', { 'aria-label': 'Información', onclick: (e) => { e.stopPropagation(); sfx(ctx, 'click'); openChestModal(ctx, entry.uid); } }, 'i'));
@@ -328,8 +328,8 @@ function render(ctx) {
         timersOff ? h('li', {}, '🏫 Modo clase: tu profe ha quitado las esperas de los cofres') : h('li', {}, '⏳ El reloj de cada cofre empieza solo en cuanto lo ganas. ¡Todos cuentan a la vez!'),
         h('li', {}, `🎁 Caben ${MAX_CHESTS} cofres. Al abrir uno, su hueco queda libre para el siguiente que ganes.`),
         timersOff ? null : h('li', {}, currencyIcon('gold'), ' Si no quieres esperar, termina ya con monedas'),
-        timersOff ? null : h('li', {}, '🧠 Reto exprés: cada multiplicación acertada quita un 10 % del tiempo'),
-        h('li', {}, '🔒 Los cofres mágicos se abren con un reto de multiplicar'),
+        timersOff ? null : h('li', {}, '🧠 Reto exprés: cada operación acertada quita un 10 % del tiempo'),
+        h('li', {}, '🔒 Los cofres mágicos se abren con un reto de operaciones'),
         h('li', {}, '⚔️ Consigue cofres ganando batallas, jefes, misiones y logros')),
       list.length ? h('button.btn.btn-blue.chest-shop-link', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('shop', { focus: 'chests' }); } }, '🏪 Más cofres en la tienda (¡llegan listos!)') : null)));
 }

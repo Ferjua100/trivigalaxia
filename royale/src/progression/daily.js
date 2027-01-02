@@ -31,7 +31,7 @@ export function builtinChallenge(id, content = {}) {
   let m = /^dc_train_(\d+)$/.exec(id || '');
   if (m) {
     const t = Number(m[1]);
-    return { id, kind: 'training', title: `Entrena la tabla del ${t}`, description: `Resuelve ${TRAIN_TARGET} multiplicaciones de la tabla del ${t} en Entrenamiento.`,
+    return { id, kind: 'training', title: `Entrena la tabla del ${t}`, description: `Resuelve ${TRAIN_TARGET} operaciones de la tabla del ${t} en Entrenamiento.`,
       icon: '🎯', params: { table: t, target: TRAIN_TARGET }, reward: { gold: 60, xp: 30 } };
   }
   m = /^dc_boss_(.+)$/.exec(id || '');

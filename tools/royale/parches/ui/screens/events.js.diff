@@ -1,3 +1,11 @@
+@@ -85,5 +85,5 @@
+     { icon: '🌐', text: `Victoria online contra un compañero: +${rules.onlineWinBonus ?? 5} más` },
+-    { icon: '✖️', text: `Cada multiplicación acertada: +${rules.mathCorrect ?? 1}` },
++    { icon: '✖️', text: `Cada operación acertada: +${rules.mathCorrect ?? 1}` },
+     { icon: '📜', text: 'Misiones del evento y Desafío online: ¡muchas de golpe!' },
+-    { icon: '📅', text: `Hoy: ${today.battle || 0}/${caps.battle ?? 120} por batallas · ${today.math || 0}/${caps.math ?? 30} por multiplicar` },
++    { icon: '📅', text: `Hoy: ${today.battle || 0}/${caps.battle ?? 120} por batallas · ${today.math || 0}/${caps.math ?? 30} por operaciones` },
+   ];
 @@ -108,3 +108,3 @@
      const prizes = n.prizes || {};
 -    const pr = { gold: Math.max(0, (Number(prizes.gold) || 0)), gems: Number(prizes.gems) || 0, chests: prizes.chests || [], cosmetics: prizes.cosmetics || [],
@@ -18,6 +26,11 @@
 -    total.gold += Number(sum.gold) || 0; total.gems += Number(sum.gems) || 0; total.xp += Number(sum.xp) || 0;
 +    total.gold += Number(sum.gold) || 0; total.xp += Number(sum.xp) || 0;
      for (const k of ['cards', 'chests', 'cosmetics', 'cosmeticItems', 'cosmeticDuplicates', 'convertedChests', 'pendingChests']) if (Array.isArray(sum[k])) total[k].push(...sum[k]);
+@@ -265,3 +265,3 @@
+     h('ul.evh-how-list', {}, earnLines(safe(() => E(ctx).rules(ev.id), {}), t, tok).map((l) => h('li', {}, h('span.evh-how-ic', { 'aria-hidden': 'true' }, l.icon), h('span', {}, l.text)))),
+-    h('p.dim', {}, `Cada día hay un máximo por batallas y por multiplicar. ¡Mañana puedes ganar más!`));
++    h('p.dim', {}, `Cada día hay un máximo por batallas y por operaciones. ¡Mañana puedes ganar más!`));
+   return [hero, road, how];
 @@ -306,3 +306,3 @@
      h('div.shop-confirm-art', {}, h('div.shop-confirm-rays'), v.art, v.amount ? h('div.shop-tile-amount', {}, v.amount) : null),
 -    h('p.shop-confirm-desc', {}, o.kind === 'gold' ? `${fmt(o.item?.gold || 0)} monedas de oro.` : v.desc),

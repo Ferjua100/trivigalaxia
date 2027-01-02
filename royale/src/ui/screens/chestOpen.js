@@ -53,7 +53,7 @@ function phaseLock(ctx, { failed = false, cancelled = false } = {}) {
   const panel = h('div.co-lock.panel', {},
     h('div.co-lock-chest', {}, h('div.co-lock-aura'), chestImg(def), h('div.co-lock-chains', {}, h('span.c1'), h('span.c2')), h('div.co-lock-padlock', {}, '🔒'),
       h('div.co-lock-runes', {}, ['×', '7', '=', '8', '×', '5'].map((r, i) => h(`span.r${i}`, {}, r)))),
-    h('h2.co-lock-title', {}, failed ? '¡Casi! El hechizo resiste…' : lock.title ? `${lock.title} ¡Este cofre se abre con multiplicaciones!` : '¡Este cofre mágico está cerrado con un hechizo de multiplicar!'),
+    h('h2.co-lock-title', {}, failed ? '¡Casi! El hechizo resiste…' : lock.title ? `${lock.title} ¡Este cofre se abre con operaciones!` : '¡Este cofre mágico está cerrado con un hechizo de operaciones!'),
     h('p.co-lock-text', {}, failed
       ? 'No pasa nada: el cofre te espera aquí. Puedes intentarlo otra vez ahora o cuando quieras.'
       : cancelled ? 'El cofre sigue cerrado. ¡Cuando estés listo, rompe el hechizo!'

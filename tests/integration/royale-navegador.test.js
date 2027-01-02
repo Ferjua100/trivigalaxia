@@ -131,3 +131,19 @@ test('la tienda de la web lleva a la del juego y se vuelve; con el juego apagado
   srv.services.control.update(null, { modes: { torres: false } }); await page.goto(`${srv.url}/?mas#/tienda?juego=torres`); await page.locator('[data-juego=trivia]').waitFor(); assert.equal(await page.locator('[data-juego=torres]').count(), 0);
   assert.deepEqual([page.quejas, page.fallos], [[], []]);
 });
+
+test('«Volver al mapa»: a la vista en todas sus pantallas en el portátil, sin tapar nada; en un combate y donde no cabe, no está', LARGA, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const ana = await srv.registerUser({ username: 'AnaVuelve' }), page = await entra(t, srv, ana, { saltado: true }); if (!page) return;
+  const f = dentro(page), boton = page.locator('.royale__mapa[data-act=mapa]');
+  for (const cual of ['home', 'shop', 'cards', 'chests', 'missions', 'play', 'settings', 'trophyRoad', 'events', 'profile']) {
+    await va(f, cual); await hasta(async () => await en(f) === cual && await boton.isVisible(), `${cual}: no se ve por dónde volver`);
+    const b = await boton.boundingBox();
+    const tapa = await f.evaluate((r) => [...document.querySelectorAll('#app :is(button, a, input, h1, h2, p)')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && x.height && x.left < r.x + r.width && x.right > r.x && x.top < r.y + r.height && x.bottom > r.y; }).map((e) => e.innerText.slice(0, 40)), b);
+    assert.deepEqual(tapa, [], `${cual}: tapa algo`);
+  }
+  await page.evaluate(() => document.querySelector('.royale__marco').puente.escena('battle')); assert.equal(await boton.isVisible(), false, 'en un combate no está');
+  await page.evaluate(() => document.querySelector('.royale__marco').puente.escena('results')); assert.equal(await boton.isVisible(), true, 'al acabar vuelve');
+  await page.setViewportSize({ width: 390, height: 844 }); await va(f, 'home'); assert.equal(await boton.isVisible(), false); assert.ok(await f.locator('[data-nav=mapa]').isVisible(), 'en un móvil, el del inicio');
+  await page.setViewportSize(PORTATIL); await va(f, 'shop'); await boton.click(); await page.waitForSelector('[data-id=torres]'); assert.match(page.url(), /#\/juegos/);
+});

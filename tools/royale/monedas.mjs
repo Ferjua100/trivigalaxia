@@ -61,13 +61,18 @@ const TEXTOS = {
   'events_festival_reinos.json': [['para ganar gemas y', 'para ganar monedas y']],
 };
 
+/** El dueño del juego prefiere «operaciones»: los contadores y retos valen con cualquiera (sumas, restas… si el profe las enciende). «Tablas de multiplicar» y los nombres de math_operations.json se quedan. */
+const enOperaciones = (texto) => texto
+  .replace(/multiplicaciones del (\d)/g, 'operaciones de la tabla del $1')
+  .replace(/([Mm])ultiplicaci(ones|ón)/g, (_, m, fin) => `${m === 'M' ? 'O' : 'o'}peraci${fin}`);
+
 /** @param {Record<string, object>} archivos los de royale/content/ → los mismos, en monedas */
 export function aMonedas(archivos) {
   const sale = {};
   for (const [f, antes] of Object.entries(archivos)) {
     let texto = JSON.stringify(convierte(antes));
     for (const [de, a] of TEXTOS[f] ?? []) { if (!texto.includes(de)) throw new Error(`${f}: no está «${de}»`); texto = texto.replaceAll(de, a); }
-    sale[f] = JSON.parse(texto);
+    sale[f] = JSON.parse(f === 'math_operations.json' ? texto : enOperaciones(texto));
   }
   const { 'rewards.json': premios, 'touchdown.json': td, 'competitive.json': comp, 'competitive_online.json': liga, 'shop.json': tienda, 'progression.json': prog } = sale;
   for (const t of [premios.tables, td.rewardTables, comp.rewardTables]) pon(t);

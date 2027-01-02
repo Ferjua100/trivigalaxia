@@ -1,7 +1,9 @@
-@@ -104,3 +104,3 @@
-       h('li.td-intro-math', {}, '📋 Antes de cada partido, Calentamiento del entrenador: 3 multiplicaciones. ¡Cada acierto te da +1 de energía al empezar! (Puedes saltarlo.)'),
+@@ -103,4 +103,4 @@
+       h('li', {}, '🃏 Cada carta hace lo mismo de siempre. No hay torres: ¡defiende tu zona!'),
+-      h('li.td-intro-math', {}, '📋 Antes de cada partido, Calentamiento del entrenador: 3 multiplicaciones. ¡Cada acierto te da +1 de energía al empezar! (Puedes saltarlo.)'),
 -      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 multiplicaciones. ¡Si las aciertas todas, ganas el doble de oro!'),
-+      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 multiplicaciones. ¡Si las aciertas todas, ganas el doble de monedas!'),
++      h('li.td-intro-math', {}, '📋 Antes de cada partido, Calentamiento del entrenador: 3 operaciones. ¡Cada acierto te da +1 de energía al empezar! (Puedes saltarlo.)'),
++      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 operaciones. ¡Si las aciertas todas, ganas el doble de monedas!'),
        h('li', {}, '🧮 Durante el partido no hay preguntas: ¡solo a jugar!')));
 @@ -202,5 +202,5 @@
      if (r) {
@@ -15,11 +17,16 @@
 @@ -214,5 +214,5 @@
      h('div.td-prize-title', {}, '💰 ¡Tienes una ronda de premio!'),
 -    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más oro.`),
-+    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
++    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} operaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
      h('ul.td-prize-table', {}, rows),
 -    h('div.td-prize-total', {}, 'Oro del partido: ', h('b', {}, `💰 ${fmtN(pr.baseGold)}`)),
 +    h('div.td-prize-total', {}, 'Monedas del partido: ', h('b', {}, `💰 ${fmtN(pr.baseGold)}`)),
      h('div.td-prize-btns', {},
+@@ -241,3 +241,3 @@
+       h('span.td-mathcount-ic', { 'aria-hidden': 'true' }, '🧮'),
+-      h('span.td-mathcount-txt', {}, 'Multiplicaciones acertadas: ', h('b', {}, fmtN(mathN))),
++      h('span.td-mathcount-txt', {}, 'Operaciones acertadas: ', h('b', {}, fmtN(mathN))),
+       h('small.td-mathcount-sub', {}, 'Calentamientos, rondas de premio y cofres')),
 @@ -330,4 +330,4 @@
        const b = last.bonus;
 -      const txt = b?.type === 'chestCut' ? `¡Jugada maestra! Tu ${ctx.content.rewards?.chestsById?.[b.chestId]?.name || 'cofre Touchdown'} se abre antes.` : b?.type === 'gems' ? `¡Jugada maestra! Ganas ${b.gems} gemas.` : '¡Jugada maestra!';
@@ -32,3 +39,8 @@
 -      h('p', {}, cb.description || `Responde ${cb.questions} preguntas fuera del partido. Con ${cb.minCorrect} aciertos, tu próximo cofre Touchdown se abre antes (o ganas gemas).`),
 +      h('p', {}, cb.description || `Responde ${cb.questions} preguntas fuera del partido. Con ${cb.minCorrect} aciertos, tu próximo cofre Touchdown se abre antes (o ganas monedas).`),
        cb.done ? h('span.td-coach-done', {}, '✅ ¡Hecha por hoy! Vuelve mañana.')
+@@ -447,3 +447,3 @@
+         h('div', {}, h('b', {}, c.name), h('small', {}, c.description || ''),
+-          c.mathLock ? h('small.td-chest-math', {}, '🧮 Se abre con un reto de multiplicar (fuera del partido).') : null,
++          c.mathLock ? h('small.td-chest-math', {}, '🧮 Se abre con un reto de operaciones (fuera del partido).') : null,
+           h('small.dim', {}, c.id === (td.winChest || 'td_cofre_balon') ? `Cada ${every} victorias.` : c.id === td.stadiumChest ? 'En el camino de estadios y en misiones.' : c.id === td.championChest ? 'En los grandes premios del camino.' : '')))),

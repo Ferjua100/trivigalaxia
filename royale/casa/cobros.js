@@ -75,6 +75,7 @@ export function crearCobros({ ctx, primeros = [] }) {
     async porQueNoEntra(sala) {
       const no = (await pregunta(sala))?.mazo, carta = ctx.content.cardsById[no?.carta]?.name;
       if (no?.guerra) return 'Ese mazo no es uno de tus mazos de guerra. Guárdalo y vuelve a probar.';
+      if (no?.liga) return 'Todavía no tienes el Competitivo Online. Te faltan copas Online: gana en Clásico o en Touchdown.';
       return no ? `No puedes jugar con ese mazo: ${carta ? `«${carta}»` : 'una de sus cartas'} está repetida o no la tienes. Cámbiala en tu mazo y vuelve a buscar rival.` : 'No se ha podido entrar en la batalla. Prueba otra vez.';
     },
     /** Ha salido a medias, o el final no llega: se mira dentro de un rato, sin pantalla. */

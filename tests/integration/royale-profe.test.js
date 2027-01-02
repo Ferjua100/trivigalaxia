@@ -25,7 +25,7 @@ test('la cuenta de un profe: todas las cartas, mazos, campos, modos, tropas de t
   assert.equal(s.decks.list.length, 3); for (const m of s.decks.list) { assert.equal(new Set(m).size, 8); assert.ok(m.every((id) => s.cards[id])); }
   assert.deepEqual([...s.arenas.unlocked].sort(), ids(c.arenas)); assert.deepEqual([...s.touchdown.stadiumsUnlocked].sort(), ids(c.touchdown.stadiums));
   assert.deepEqual(Object.keys(s.towerTroops.levels).sort(), ids(c.towerTroops)); assert.deepEqual([...s.cosmetics.owned].sort(), ids(c.cosmetics));
-  assert.ok(s.trophies >= Math.max(...c.modes.map((m) => m.unlockTrophies ?? m.trophiesRequired ?? 0))); assert.equal(s.competitive.unlocked, true); assert.equal(s.flags.tutorialDone, true);
+  assert.ok(s.trophies >= Math.max(...c.modes.map((m) => m.unlockTrophies ?? m.trophiesRequired ?? 0))); assert.equal(s.competitive.unlocked, true); assert.ok(s.onlineLeague.unlocked && s.onlineLeague.celebrated, 'y la Liga en línea'); assert.equal(s.flags.tutorialDone, true);
   // un alumno, no: empieza como siempre, diga lo que diga
   const ana = await srv.registerUser(), suya = await trae(ana); assert.equal(suya.cuenta.estado.profe, false); assert.ok(Object.keys(suya.nueva.cards).length < c.cards.length / 2); assert.equal(suya.nueva.trophies, 0);
   const r = await ana.client.put(`/api/royale/save?rev=0&writer=${W1}&seq=1&profe=1`, JSON.stringify({ save: { ...s, profe: true }, ordenes: [], mates: [], cuenta: { estado: { profe: true } } }), { headers: { 'content-type': 'application/octet-stream' } });

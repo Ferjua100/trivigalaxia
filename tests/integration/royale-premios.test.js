@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { en, fuera, partes } from '../../shared/royale/arbol.js';
-import { uidDe } from '../../shared/royale/linea.js';
+import { COPAS_PARA_LA_LIGA, uidDe } from '../../shared/royale/linea.js';
 import { dayIn, newClass } from '../deberes-kit.js';
 import { arbol, conecta, contenido, hasta, servidorEnLinea } from '../royale-linea-kit.js';
 import { MAZOS, SOBRA, batalla, cobra, conPartida, deCuatro, encargos, encargosDe, guardada } from '../royale-premios-kit.js';
@@ -102,6 +102,33 @@ test('la Liga: los puntos en su partida, y su fila la escribe el servidor', LARG
   const mia = guardada(srv, ana).onlineLeague, tabla = arbol(srv, group.id).leagueRank[jugadores[0].saludo.codigo], [temporada] = Object.keys(tabla);
   assert.ok(mia.points > 0); assert.equal(tabla[temporada][uidDe(ana.id)].p, mia.points); assert.equal(tabla[temporada][uidDe(ana.id)].n, jugadores[0].saludo.apodo); assert.equal(guardada(srv, ana).online.roads.classic.trophies, 5200, 'las copas no se tocan');
   await niega(pone(jugadores[0], `leagueRank/${jugadores[0].saludo.codigo}/${temporada}/${uidDe(ana.id)}`, { ...fuera(tabla[temporada][uidDe(ana.id)]), p: 9999, at: { '.sv': 'timestamp' } }), 'puntos inventados');
+});
+
+test('la Liga se abre al ganar las copas que pide: antes no hay mensaje que valga, y después se juega', LARGA, async (t) => {
+  const FALTA = COPAS_PARA_LA_LIGA - 30, { srv, group, students: [ana, leo], jugadores } = await clase(t, 2, { cambia: (save, i) => { const n = i ? COPAS_PARA_LA_LIGA : FALTA; save.online = { roads: { classic: { trophies: n, best: n } } }; } }), [a, l] = jugadores;
+  const lg = () => arbol(srv, group.id).presence[a.saludo.codigo][a.uid].lg, abierta = (x) => guardada(srv, x).onlineLeague?.unlocked === true, { jugador } = await import('../royale-kit.js');
+  // Con 30 copas de menos: lo dice su presencia, su partida o una orden, y nada
+  await pone(a, `presence/${a.saludo.codigo}/${a.uid}/lg`, 1); assert.equal(lg(), 0);
+  const trampa = await jugador(srv, ana, { writer: '9'.repeat(16) }); trampa.save.onlineLeague = { unlocked: true, unlockedAt: 1, celebrated: false, points: 900 }; trampa.save.online.roads.classic = { trophies: 9000, best: 9000, claimed: [] };
+  for (const [nombre, args] of [['onlineLeague.ensure', [{ now: 1 }]], ['onlineLeague.markCelebrated', []], ['onlineLeague.claimFirst', ['bronce']]]) trampa.hace(nombre, args);
+  const no = await trampa.manda(); assert.equal(no.status, 200); assert.ok(no.body.corrige, 'manda lo del servidor'); assert.equal(abierta(ana), false); assert.equal(guardada(srv, ana).online.roads.classic.best, FALTA); assert.ok(!guardada(srv, ana).onlineLeague?.points);
+  // Se mete a mano en la cola y le toca Leo, que sí la tiene: en la sala no entra, y se sabe por qué
+  const encuentros = await Promise.all(jugadores.map(({ sesion }) => sesion.findLeagueMatch())), salas = await Promise.all(jugadores.map(({ sesion }, i) => sesion.prepareRoom(encuentros[i], 'classic')));
+  await niega(a.sesion.publishMe(salas[0], { nick: a.saludo.apodo, ready: true, deck: MAZOS[0] }), 'una sala de Liga sin tenerla'); assert.deepEqual((await encargos(ana, salas[0].path())).mazo, { liga: true });
+  await l.sesion.publishMe(salas[1], { nick: l.saludo.apodo, ready: true, deck: MAZOS[1] });
+  await Promise.all(jugadores.map(({ sesion }) => sesion.cancelSearch()));
+  // La amistosa con las reglas de la Liga, que no cuenta, sí puede jugarla
+  const ven = new Promise((bien) => { l.sesion.watchChallenges((lista) => { if (lista.length) bien(); }); }), dice = new Promise((bien) => { a.sesion.challenge(l.uid, 'classic', bien, { league: 2 }); });
+  await ven; await l.sesion.answerChallenge(a.uid, true, 'classic', { league: 2 }); const { match } = await dice, amistosa = await a.sesion.prepareRoom({ mode: 'classic', league: 2, ...match }, 'classic');
+  await a.sesion.publishMe(amistosa, { nick: a.saludo.apodo, ready: true, deck: MAZOS[0] });
+  // Gana la que le faltaba
+  const b = await batalla(srv, jugadores); await b.hasta(620); b.rinde(1); await b.acaba(); await hasta(() => encargosDe(srv, leo).length, 'que se apunte'); assert.equal(abierta(ana), false);
+  const { r } = await cobra(srv, ana); assert.equal(r.body.corrige, undefined); assert.equal(guardada(srv, ana).online.roads.classic.best, COPAS_PARA_LA_LIGA); assert.equal(abierta(ana), true);
+  await cobra(srv, leo); await pone(a, `presence/${a.saludo.codigo}/${a.uid}/lg`, 1); assert.equal(lg(), 1);
+  // Y los dos juegan por liga
+  const liga = await batalla(srv, jugadores, { busca: (sesion) => sesion.findLeagueMatch() }); await liga.hasta(620); liga.rinde(1); await liga.acaba(); await hasta(() => encargosDe(srv, leo).length === 2, 'que se apunte');
+  for (const x of [ana, leo]) assert.equal((await cobra(srv, x)).r.body.corrige, undefined);
+  assert.equal(guardada(srv, ana).onlineLeague.points, 30); assert.equal(guardada(srv, leo).onlineLeague.points, 0); assert.equal(guardada(srv, leo).onlineLeague.season.battles, 1); assert.equal(guardada(srv, ana).online.roads.classic.best, COPAS_PARA_LA_LIGA);
 });
 
 test('2 contra 2: los cuatro cobran lo suyo, y el que se va a medias pierde', LARGA, async (t) => {

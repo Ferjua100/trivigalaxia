@@ -145,6 +145,27 @@ Para entrar desde fuera del juego (una ruta del profe): `ctx.services.royaleLine
 - El árbitro acaba → una fila por jugador y batalla en `royale_encargos` (`UNIQUE (user_id, clave)`) → la pantalla la pide y la aplica como la orden `encargo` → el servidor la repite con **su** fila. Si nadie la cobra en 10 minutos, la aplica el servidor la próxima vez que se guarde la partida: cerrar el juego no quita una derrota. Un cofre de guerra no se aplica solo.
 - **Un profe** juega con todas las cartas y ve sus premios, pero no se le apunta ni se le gasta nada. El alumno que juega contra él sí cobra lo normal, con los topes del día.
 
+### Cuándo se abre la Liga (Competitivo Online)
+
+Con **200 copas Online**, en Clásico o en Touchdown: vale la mayor de las dos, no se suman. Las de 2 contra 2 no cuentan. En origen, 5.000.
+
+- **Un solo sitio**: `COPAS_PARA_LA_LIGA`, en `shared/royale/linea.js`. `royale:juntar` lo pone en `contenido.json`, y de ahí salen el candado, su ventana, la celebración, el aviso al retar a quien no la tiene y lo que mira el servidor. Para cambiarlo: esa línea y `royale:juntar`. En `royale/content/` sigue el 5.000 de origen, que no viaja.
+- **Quien la tiene no la pierde**: abrirla queda apuntado en su partida (`onlineLeague.unlocked`), aunque baje de copas, empiece un curso nuevo o un día se pida más. Solo se va si su profe pone la partida a cero.
+- **La abre el servidor** con las copas que él ha apuntado (`ligaAbierta`, en el motor). Decirlo en la presencia, en la partida o con una orden no sirve, y quien no la tiene no entra en una sala por liga (`meta.lg` 1); su pantalla le dice por qué. La amistosa con esas reglas (`lg` 2) la puede jugar cualquiera. A la cola no se le pone esa puerta: quien se cuele a mano deja al que le toque esperando hasta un minuto, y no gana nada.
+- **Un profe** la tiene abierta desde el principio (`muestra.js`), y no suma puntos.
+
+**Por qué 200.** Ganar da 30 y perder no quita nada hasta las 300: son **7 victorias**, pierda las que pierda. Una batalla dura unos 2 minutos y medio (3 y medio como mucho) y, con buscar rival y ver los premios, unos 4. Simulado con las reglas de copas del juego, jugando 1,5 días por semana (la mitad de las veces se tarda menos, y la mitad, más):
+
+| Gana | Batallas | Semanas, con 3 batallas por día | con 2 | con 5 | Si reparte 70/30 con Touchdown (3 por día) |
+|---|---|---|---|---|---|
+| 3 de cada 10 | 23 | 5,1 | 7,7 | 3,1 | 7,3 |
+| la mitad | 14 | 3,1 | 4,7 | 1,9 | 4,4 |
+| 7 de cada 10 | 10 | 2,2 | 3,3 | 1,3 | 3,1 |
+
+El primer día no llega nadie con esas batallas: harían falta 7 ganadas, media hora seguida sin perder. **Salvo que dos se pongan de acuerdo**: rendirse da las 30 copas al otro aunque la batalla dure un segundo, como en origen, y por debajo de 300 al que se rinde no le cuesta nada. Con siete rendiciones se abre en unos minutos. Las monedas sí piden 20 s de batalla; las copas, no. Ponerles un límite sería una regla nueva del juego, y la decide el dueño.
+
+Con 300, quien gana 3 de cada 10 tardaría de 8 a 11 semanas; con 500, unos dos años, porque desde las 300 cada derrota quita 20. Con 5.000, ganando la mitad, unas 980 batallas: más de cuatro años. Las batallas por día son una suposición: no hay datos de uso.
+
 ### Clanes (`piezas/clanes.js`, `shared/royale/{clanes,filtro}.js`)
 
 Son equipos **dentro de la clase**, hechos por los alumnos. No son el clan de la clase (docs/CLAN.md), y la pantalla lo explica.

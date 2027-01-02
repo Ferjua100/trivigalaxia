@@ -25,7 +25,7 @@ import { createOnlineRoad } from '../src/progression/onlineRoadSystem.js';
 import { createOnlineLeague } from '../src/progression/onlineLeagueSystem.js';
 import { createDuo } from '../src/progression/duoSystem.js';
 import { createEventChallenge } from '../src/progression/eventChallengeSystem.js';
-import { leagueConfig, leagueRow } from '../src/progression/onlineLeague.js';
+import { leagueConfig, leagueRow, leagueUnlockProgress } from '../src/progression/onlineLeague.js';
 import { claimOpensAt, clanStandings, dayOf, deckMarksOf, isCompleteDeck, scoreRecord, startRecord, usedDecksOf, warBattleLevels, warConfig, warOutcome, warPhase, warPoints, warReward, weekKey, weekOf } from '../src/net/clanWarLogic.js';
 import { leagueChestReward, leagueFor, leagueMirrorPath, leagueTotal } from '../src/net/clanLeagueLogic.js';
 import { createDefaultSave } from '../src/persistence/saveManager.js';
@@ -53,6 +53,8 @@ export function crearMotor(archivos) {
     guerra: warConfig(contenido), ligaDeClan: (puntos) => leagueFor(puntos, contenido),
     /** Su fila en la tabla de la Liga, o null si aún no ha jugado esta temporada. */
     filaDeLiga: (save, { nick, avatar }) => leagueRow(leagueConfig(contenido), save.onlineLeague, { nick, avatar }),
+    /** ¿Tiene abierta la Liga? La misma cuenta que hace su pantalla: ya abierta, o con las copas que pide. */
+    ligaAbierta: (save) => leagueUnlockProgress(leagueConfig(contenido), save).unlocked,
     /** La de una cuenta de profe: todo abierto. */
     deProfe: (t) => corre({ t, dado: 'profe' }, () => todoAbierto(contenido)),
     /**

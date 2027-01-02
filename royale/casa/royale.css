@@ -68,3 +68,32 @@
   .ol-page .btn small, .ol-page .btn .ol-sub { white-space: normal; }
   .cl-page-clan { grid-template-columns: auto minmax(0, 1fr) minmax(0, 360px); } .cl-clanhead-info > :not(.cl-clanname) { max-height: 24px; overflow: hidden; }
 }
+/* Batalla en un portátil: la operación va en la columna de la derecha, que el original deja vacía (es el hueco que centra el campo), y no encima de las cartas y las torres (docs/ROYALE.md §2).
+   --bt-lado: lo que mide esa columna; la cuenta es la de .bt-landscape en css/battle.css. Un móvil y una tableta (sin panel táctil ni ratón) siguen como estaban. */
+@media (min-width: 1180px) and (min-height: 521px) and (min-aspect-ratio: 8/5) and (any-pointer: fine), (min-width: 1080px) and (min-height: 521px) and (max-height: 560px) and (any-pointer: fine) {
+  .mp-overlay.mp-compact { --bt-lado: calc((100vw - max((100dvh - 110px) * .58, 45dvh + 256px)) / 2); inset: 0 0 0 auto; width: var(--bt-lado); padding: 12px; align-items: center; }
+  .mp-compact .mp-fx { overflow: visible; }
+  .mp-compact .mp-card, .mp-compact .mp-card.mp-long { width: min(440px, 100%); max-height: calc(100dvh - 24px); display: flex; align-items: stretch; gap: 12px; border-radius: var(--radius-l); }
+  .mp-compact .mp-card > * { flex: none; }
+  .mp-compact:not(.open) .mp-card { transform: translateX(110%); }
+  .mp-compact .mp-question { font-size: clamp(42px, 3.6vw, 56px); flex-wrap: wrap; }
+  .mp-compact .mp-keypad { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mp-compact .mp-problem { font-size: 20px; line-height: 1.25; padding: 8px 12px; }
+  .mp-compact .mp-explain { flex-direction: column; gap: 6px; }
+  .mp-compact .mp-ex-line { text-wrap: balance; }
+  /* Un segundo clic sin querer no cierra la explicación recién abierta */
+  .mp-compact .mp-continue { animation: mp-aun-no .5s; }
+  /* Con pista y teclado de números, lo demás encoge: los puntos se ven enteros */
+  .mp-compact .mp-card:has(.mp-keypad):has(.mp-hint) { gap: 8px; padding-block: 8px 10px; }
+  .mp-compact .mp-card:has(.mp-keypad):has(.mp-hint) :is(.mp-subtitle, .mp-kbd-tip, .mp-hint-btn) { display: none; }
+  .mp-compact .mp-card:has(.mp-hint) .mp-key { min-height: 40px; }
+  .mp-compact .mp-keypad ~ .mp-footer .mp-hint { padding: 4px 10px; } .mp-compact .mp-keypad ~ .mp-footer .mp-hint-text { font-size: 16px; margin-bottom: 2px; }
+  .mp-compact .mp-keypad ~ .mp-footer .mp-dots { gap: 3px; padding: 5px; } .mp-compact .mp-keypad ~ .mp-footer .mp-dot { width: 12px; height: 12px; }
+  /* Mientras se contesta, las cartas se ven y no se tocan, como cuando la ventana las tapaba: otra carta gastaría la energía de la que está esperando */
+  body:has(.mp-compact:not(.closing)) :is(.bt-hand, .bt-stage canvas) { pointer-events: none; }
+  body:has(.mp-compact:not(.closing)) #toast-layer { justify-content: flex-end; padding: 0 12px 12px; }
+}
+@keyframes mp-aun-no { from, to { pointer-events: none; } }
+/* Con el zoom al 125 % (1093×525), el teclado más bajo y sin la frase de debajo del título: cabe todo sin deslizar */
+@media (min-width: 1080px) and (min-height: 521px) and (max-height: 560px) and (any-pointer: fine) { .mp-compact .mp-card, .mp-compact .mp-card.mp-long { gap: 8px; padding-block: 8px 10px; } .mp-compact .mp-key { min-height: 42px; } .mp-compact .mp-problem { font-size: 18px; } .mp-compact .mp-subtitle, .mp-compact .mp-wrong .mp-timer { display: none; } .mp-compact .mp-continue { min-height: 48px; font-size: 20px; }
+  .mp-compact .mp-card:has(.mp-hint) :is(.mp-hint-btn, .mp-dots-label) { display: none; } .mp-compact .mp-card:has(.mp-hint) .mp-keypad { gap: 5px; } .mp-compact .mp-card:has(.mp-hint) .mp-key { min-height: 36px; font-size: 23px; } .mp-compact .mp-card:has(.mp-hint) .mp-problem { padding-block: 4px; } }

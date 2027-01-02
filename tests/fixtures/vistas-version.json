@@ -1,5 +1,5 @@
 {
-  "version": "26",
+  "version": "27",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -309,7 +309,7 @@
     "/shared/royale/clanes.js": ["BATALLAS_AL_DIA","DE_CLASE","diaDe","semanaDe","sucesor"],
     "/shared/royale/contrato.js": ["CONTRATO","FIJO","ORDENES","PAQUETE","PARTIDA","ROYALE","ROYALE_NAME","SECCIONES","TOPES","esOtra","problema","problemaDeClase"],
     "/shared/royale/filtro.js": ["CHAT_DEFAULTS","CHAT_EMOJI","CHAT_MESSAGES","allowedChars","chatFilterConfig","chatProblem","clanDescProblem","clanNameProblem","cleanChat","foldChat","foldName","hasBadWords","normalizeChat","skeleton"],
-    "/shared/royale/linea.js": ["ABIERTO","CANAL","MAX_TROZOS","MOTIVOS","POR_MENSAJE","RITMO_MS","TROZO","codigoDeClase","uidDe","userIdDe"],
+    "/shared/royale/linea.js": ["ABIERTO","CANAL","COPAS_PARA_LA_LIGA","MAX_TROZOS","MOTIVOS","POR_MENSAJE","RITMO_MS","TROZO","codigoDeClase","uidDe","userIdDe"],
     "/shared/sounds.js": ["LEAD_EXTRA_MS","SOUNDS_VERSION","SOUND_LIMITS","knowsSounds","leadFor","soundCap","soundCardCap","soundShare","supportsSounds","textWithSound"],
     "/shared/tablero/eleccion-reglas.js": ["MAP_MODES","VOTE_GRACE_MS","VOTE_SECONDS","VOTE_SECONDS_CLASS","drawHops","drawTimes","pickMap","resolveChoice","resolveVote","tallyCounts","tallyVotes"],
     "/shared/tablero/mapas/datos.js": ["DEFAULT_MAP","MAPS","boardLayout","boardSpec","dataOf","isMap","mapWords","reachable"],

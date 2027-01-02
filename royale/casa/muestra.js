@@ -15,6 +15,7 @@ export function todoAbierto(c) {
     arenas: { ...save.arenas, unlocked: ids(c.arenas), bestTrophies: trofeos, floor: trofeos, roadClaimed: trophyRoad.map((m) => m.trophies) },
     achievements: Object.fromEntries(ids(c.achievements).map((id) => [id, { progress: 0, unlockedAt: ahora, claimed: true }])),
     competitive: { unlocked: true, unlockedAt: ahora, celebrated: true, ranksReached: ids(c.competitive.ranks) },
+    onlineLeague: { ...save.onlineLeague, unlocked: true, unlockedAt: ahora, celebrated: true },
     touchdown: { ...save.touchdown, introSeen: true, trophies: copa, bestTrophies: copa, floor: copa, stadiumsUnlocked: estadios, celebratedStadiums: estadios, roadClaimed: ids(c.touchdown.trophyRoad) },
     flags: { tutorialDone: true, tutorial: { step: 'done', done: true }, towerTroopTip: true },
   });

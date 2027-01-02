@@ -8,17 +8,20 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { CONTRATO, FIJO, TOPES } from '../../shared/royale/contrato.js';
+import { COPAS_PARA_LA_LIGA } from '../../shared/royale/linea.js';
 import { taller } from '../juntar-juego.mjs';
 import { aMonedas } from './monedas.mjs';
 
 const { RAIZ, junta, lee, escribe, fin } = taller('royale');
-lee('tools/royale/monedas.mjs');
+lee('tools/royale/monedas.mjs'); lee('shared/royale/linea.js');
 // El contenido de origen, con sus precios y sus premios en monedas de MultiGalaxia (docs/ROYALE.md §6)
 const contenido = aMonedas(Object.fromEntries(readdirSync(join(RAIZ, 'royale/content'), { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => f.split(sep).join('/')).sort().map((f) => [f, JSON.parse(lee(`royale/content/${f}`))])));
 // Las batallas en línea van con un servidor de verdad en medio: las órdenes tardan algo más que en origen, y siempre lo mismo (docs/ROYALE-EN-LINEA.md §8)
 Object.assign(contenido['online_config.json'].lockstep, { inputDelayTicks: 12, adaptive: 0 });
 // A quien no encuentra rival se le ofrece jugar contra la máquina a los 30 s, no al minuto
 contenido['online_config.json'].matchmaking.aiOfferAfterSec = 30;
+// La Liga en línea se abre con bastantes menos copas que en origen (5.000)
+contenido['competitive_online.json'].unlock.onlineTrophies = COPAS_PARA_LA_LIGA;
 // La hora y los dados del juego son los de casa, en el ordenador y en el servidor (royale/casa/hora-y-azar.js)
 const HORA = ['--define:Date=__Fecha', '--define:Math.random=__azar', '--inject:royale/casa/hora-y-azar.js', '--log-override:duplicate-object-key=silent'];
 const archivos = {

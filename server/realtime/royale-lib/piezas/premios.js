@@ -31,7 +31,7 @@ export default function piezaPremios(ctx, linea) {
     const userId = userIdDe(uid), rev = sql.rev.get(userId) ?? 0, hay = fichas.get(uid);
     if (hay?.rev === rev) return hay;
     const save = rev ? JSON.parse(sql.save.get(userId)) : motor().nueva(ctx.now()), { cards, towerTroops, profile, online, duo, onlineLeague, clanWar, events, cosmetics, trophies } = save;
-    const suya = { rev, cards: Object.fromEntries(Object.entries(cards ?? {}).map(([id, c]) => [id, { level: c?.level }])), towerTroops, profile: { level: profile?.level }, adornos: new Set(cosmetics?.owned), onlineLeague, trofeos: Math.max(0, Math.floor(Number(trophies) || 0)),
+    const suya = { rev, cards: Object.fromEntries(Object.entries(cards ?? {}).map(([id, c]) => [id, { level: c?.level }])), towerTroops, profile: { level: profile?.level }, adornos: new Set(cosmetics?.owned), onlineLeague, conLiga: motor().ligaAbierta(save), trofeos: Math.max(0, Math.floor(Number(trophies) || 0)),
       copas: { classic: online?.roads?.classic?.trophies ?? 0, touchdown: online?.roads?.touchdown?.trophies ?? 0, duo: duo?.trophies ?? 0 }, mazosDeGuerra: clanWar?.decks ?? [], superados: events?.challengesDone ?? {} };
     if (fichas.size >= MIRADAS) fichas.delete(fichas.keys().next().value);
     fichas.delete(uid); fichas.set(uid, suya);
@@ -51,7 +51,7 @@ export default function piezaPremios(ctx, linea) {
   const mazoDeGuerra = (suya, mazo) => { const ids = [...Object.values(mazo ?? {})].sort().join(); return suya.mazosDeGuerra.findIndex((m) => GUERRA.isCompleteDeck(m) && [...m].sort().join() === ids); };
 
   /** Se le niega, y se guarda por qué para que su pantalla se lo diga. */
-  function noEntra(uid, sala, mazo) { suelto(uid, sala, { mazo }); return `premios: no puede entrar con ese mazo (${mazo.carta ?? 'no es de guerra'})`; }
+  function noEntra(uid, sala, mazo) { suelto(uid, sala, { mazo }); return `premios: no puede entrar (${mazo.carta ?? (mazo.liga ? 'aún no tiene la Liga' : 'no es un mazo de guerra')})`; }
   function porQueNoEntra(uid, camino, ahora) {
     const sala = en(ahora, camino.slice(0, 3));
     if (camino.length === 3) return null;      // que empiece vacía lo mira el árbitro
@@ -59,6 +59,7 @@ export default function piezaPremios(ctx, linea) {
     const mazo = sala.players?.[uid]?.deck, mala = cartaDeMas(uid, sala, mazo);
     if (mala !== null) return noEntra(uid, camino[2], { carta: mala });
     const suya = ficha(uid);
+    if (sala.meta?.lg === 1 && suya && !suya.conLiga) return noEntra(uid, camino[2], { liga: true });      // la amistosa con reglas de Liga (lg 2), sí
     if (sala.meta?.war !== true || !suya) return null;
     if (mazoDeGuerra(suya, mazo) < 0) return noEntra(uid, camino[2], { guerra: true });      // cuántas al día, piezas/clanes.js
     return null;
@@ -81,12 +82,12 @@ export default function piezaPremios(ctx, linea) {
   function arreglaPresencia({ almacen }, uid, camino) {
     const base = camino.slice(0, 3), pone = en(almacen.datos, base), suya = pone && ficha(uid);
     if (!suya) return;
-    const cambios = [], pon = (campo, valor) => cambios.push([[...base, campo].join('/'), valor]), { contenido } = motor();
+    const cambios = [], pon = (campo, valor) => cambios.push([[...base, campo].join('/'), valor]);
     const copas = suya.copas[pone.mode === 'touchdown' ? 'touchdown' : 'classic'], mas = Math.max(suya.copas.classic, suya.copas.touchdown);
     if (pone.tr > (pone.mode ? copas : mas)) pon('tr', pone.mode ? copas : mas);
     if (pone.td > suya.copas.duo) pon('td', suya.copas.duo);
     if (pone.ti !== undefined && !suya.adornos.has(pone.ti)) pon('ti', null);
-    if (pone.lg > 0 && !(suya.onlineLeague?.unlocked || mas >= (contenido.competitiveOnline?.unlock?.onlineTrophies ?? Infinity))) pon('lg', 0);
+    if (pone.lg > 0 && !suya.conLiga) pon('lg', 0);
     if (cambios.length) almacen.escribe(SERVIDOR, cambios);
   }
 

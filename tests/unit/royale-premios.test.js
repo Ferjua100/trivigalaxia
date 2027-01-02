@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { crearMotor, huellaDe, ponSuyo, suyo } from '../../server/royale/motor.js';
+import { COPAS_PARA_LA_LIGA } from '../../shared/royale/linea.js';
+import { leagueConfig, leagueLockText, leagueUnlockProgress } from '../../royale/src/progression/onlineLeague.js';
+import { leagueLockLines } from '../../royale/src/ui/onlineLeagueView.js';
 
 const archivos = JSON.parse(readFileSync(new URL('../../public/royale/contenido.json', import.meta.url), 'utf8')), motor = crearMotor(archivos), batallas = createRequire(import.meta.url)('../../server/royale/batallas.cjs').crearBatallas(archivos);
 const T = Date.UTC(2026, 10, 11, 9), cartas = batallas.contenido.cards.filter((c) => !c.token).map(({ id }) => id);
@@ -65,6 +68,25 @@ test('la Liga: sin abrirla no da puntos; abierta, sí, y la misma sala una vez',
   const [yo] = jugada({}, false, { w: 0 }), que = encargo(yo, { liga: 1 }), abierta = (save) => { copas(5200)(save); save.onlineLeague = { unlocked: true, unlockedAt: 1 }; };
   assert.equal(cobra(que, { cambia: copas(100) }).save.onlineLeague?.points ?? 0, 0);
   const una = cobra(que, { cambia: abierta }), dos = cobra(que, { cambia: abierta, veces: 2 }); assert.ok(una.save.onlineLeague.points > 0); assert.equal(dos.save.onlineLeague.points, una.save.onlineLeague.points); assert.equal(dos.gana, una.gana);
+});
+
+test('la Liga se abre al llegar a sus copas y no una antes, valen las de Clásico o las de Touchdown sin sumarse, y perderlas no la cierra', () => {
+  const de = (save) => motor.ligaAbierta(save), con = (classic, touchdown = 0, mas = {}) => { const save = motor.nueva(T); Object.assign(save, { online: { roads: { classic: { trophies: classic, best: classic }, touchdown: { trophies: touchdown, best: touchdown } } } }, mas); return save; };
+  const N = COPAS_PARA_LA_LIGA;
+  assert.deepEqual([con(0), con(N - 1), con(N - 1, N - 1), con(N), con(0, N)].map(de), [false, false, false, true, true]);
+  assert.equal(de(con(0, 0, { onlineLeague: { unlocked: true, unlockedAt: 1 } })), true, 'con un curso nuevo, o si un día pide más, quien la tenía la conserva');
+  // Jugando: de victoria en victoria, con las copas de verdad. Las derrotas, hasta ahí, no quitan ninguna
+  const save = motor.nueva(T), [gana] = jugada({}, false, { w: 0 }), [pierde] = jugada({}, false, { w: 1 }), estado = ESTADO(); let i = 0, victorias = 0;
+  const juega = (yo) => motor.ordena(save, estado, { nombre: 'encargo', args: [encargo(yo, { sala: `s${++i}`, t: T + i * 300_000 }), null], t: T + i * 300_000, dado: `s:${i}` });
+  while (!save.onlineLeague?.unlocked && i < 100) { assert.ok(save.online?.roads === undefined || save.online.roads.classic.trophies < N); juega(pierde); assert.ok(!save.onlineLeague?.unlocked); juega(gana); victorias++; }
+  assert.equal(victorias, Math.ceil(N / motor.contenido.onlineRoad.trophies.win)); assert.ok(N <= motor.contenido.onlineRoad.trophies.protectionBelow, 'hasta ahí, perder no resta: con unas cuantas victorias llega cualquiera');
+});
+
+test('cuántas copas pide sale de un solo sitio, y de ahí lo que se lee', () => {
+  assert.equal(archivos['competitive_online.json'].unlock.onlineTrophies, COPAS_PARA_LA_LIGA);
+  const cfg = leagueConfig(motor.contenido), up = leagueUnlockProgress(cfg, { online: { roads: { classic: { trophies: 170, best: 170 } } } });
+  assert.equal(cfg.unlock.onlineTrophies, COPAS_PARA_LA_LIGA); assert.equal(leagueLockText(up), `170 / ${COPAS_PARA_LA_LIGA} copas Online`); assert.equal(leagueLockLines(cfg, up).left, `Te faltan ${COPAS_PARA_LA_LIGA - 170} copas Online.`);
+  assert.doesNotMatch(JSON.stringify(archivos['competitive_online.json'].texts), /\d copas Online/, 'ningún texto lleva la cifra escrita');
 });
 
 test('un desafío de verdad: se entra, se gana y sus premios salen una vez', () => {

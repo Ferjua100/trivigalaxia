@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aMonedas } from '../../tools/royale/monedas.mjs';
 import { TOPE_DIA, TOPE_WEB, crearCaja, motivo } from '../../royale/casa/caja.js';
+import { COPAS_PARA_LA_LIGA } from '../../shared/royale/linea.js';
 import { ECONOMY } from '../../shared/constants.js';
 import { NOMBRES, crearMotor } from '../../server/royale/motor.js';
 
@@ -15,7 +16,7 @@ const recorre = (x, hace, camino = []) => { if (x && typeof x === 'object') for 
 const AHORA = Date.UTC(2027, 0, 11, 9);
 
 test('el contenido que viaja es el original con sus precios y premios en monedas, sin una sola gema', () => {
-  const sale = aMonedas(archivos); Object.assign(sale['online_config.json'].lockstep, { inputDelayTicks: 12, adaptive: 0 }); sale['online_config.json'].matchmaking.aiOfferAfterSec = 30;      // docs/ROYALE-EN-LINEA.md §8 y §10
+  const sale = aMonedas(archivos); Object.assign(sale['online_config.json'].lockstep, { inputDelayTicks: 12, adaptive: 0 }); sale['online_config.json'].matchmaking.aiOfferAfterSec = 30; sale['competitive_online.json'].unlock.onlineTrophies = COPAS_PARA_LA_LIGA;      // docs/ROYALE-EN-LINEA.md §8 y §10
   assert.doesNotMatch(JSON.stringify(viaja), /Multiplication Royale/); for (const f of Object.keys(sale)) if (viaja[f]) assert.deepEqual(viaja[f], sale[f], f);
   for (const [f, x] of Object.entries(viaja)) if (f !== 'math_operations.json') assert.doesNotMatch(JSON.stringify(x), /multiplicaci(ón|ones)/i, `${f}: se dice «operaciones»`);
   recorre(viaja, (k, v, camino) => { assert.doesNotMatch(k, /^(gems|retryGems|gemsIfNoChest|gemsMult)$/, camino.join('.')); if (/^(gold|upgradeGold)$/.test(k) && camino.at(-1) !== 'chestPool') for (const n of [v].flat()) assert.ok(Number.isInteger(n) && n >= 0, `${camino.join('.')}: ${n}`); });

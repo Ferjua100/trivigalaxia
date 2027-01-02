@@ -6,7 +6,7 @@
   "royale/casa/arranque.js": "20e0a26cd72cc8aeb07f7c3f5eea1cae57db3f3dfbb8a9b3c8c71cb82868d713",
   "royale/casa/batallas.js": "d6fa42ae5c54b8993e3f04b29d4dfbcf9b3b5b8f640654d17455fea3941392b7",
   "royale/casa/caja.js": "cc057ce394973e4b24dddf02c15f0ae835464e54198a6e233f8cd41472cde52f",
-  "royale/casa/cobros.js": "020f2ea56293b9d354e5ef96ff0c10cc896788ffde932c5311ca4ea5f23ee2cd",
+  "royale/casa/cobros.js": "02ebd2e44e91817d255a98f9e56423eb3dce8f0cf4a58de8b5402b3a350f50bc",
   "royale/casa/contenido.js": "c24bddb2aac0cc46bc165e01fbf3e8e5fb60845dd05218bdf8a7a3747206c839",
   "royale/casa/enlinea-premios.js": "11792aff3115cbb894c6ed62c712177412f3dfb03414e7d2a2c2e6334d4ddfa0",
   "royale/casa/entrada.js": "f85e639ff6e54c3d92334bc7aea1139b7fed5bd1dad3e0b63eb98761dae02d6a",
@@ -18,14 +18,14 @@
   "royale/casa/juego/firebase.js": "951d5cc728b0128a39f7bf0b484253e7996d492de46b08c442fe182297f97a8b",
   "royale/casa/juego/profe.js": "be2fb8540bd22e74a3f517c20a18135645626c0d752bdddbafdba4635f9cb2d2",
   "royale/casa/juego/rulesTemplate.js": "fa9ed754c066cb4ed6210ccb58e735eae35ff9c23cae837fd0879573bdaaf567",
-  "royale/casa/muestra.js": "c174ef9c173e5a062814103b83338fe118618457fc5489e8b4ad5c3a62c8a668",
+  "royale/casa/muestra.js": "592601cbb0f568c68b484c419a269b460ee5d38956c7a0412b777e21fa77e9d6",
   "royale/casa/nunca.js": "1a585776d78733bc6457e1912f0c864f60d39a837cc188ec9f33facb2253f8b0",
   "royale/casa/ordenes.js": "c943bb9b6ae0df986b61ae91b2e4e4d65a735de7a983b7277f8572780f00cbbb",
   "royale/casa/pedidos.js": "edff154151af274444be40fe6fc72e45f8fb003f972aa8b9ec42d0e6724b21e7",
   "royale/casa/puente.js": "7d889f5849f9d6cbfc6a5d8a25d5bb2150ec9748b56a328687ccc9852c0d2cf5",
   "royale/casa/red.js": "b4220ca1975ebf1a095e962850bcce4ec472d89774949a51f56c6196049b78c4",
-  "royale/casa/royale.css": "ab1c624b364acd0917c2b085ce65148b319cf7fcb04d5bf2b890cbd6fd87e8d6",
-  "royale/casa/servidor.js": "3594f6adeee3d8237721eeaa35d390cb4986703c1438d5bb6e981c6fd27e5757",
+  "royale/casa/royale.css": "e140f02398128a56913fa1d06f695388a9ca3aa20eb627ecf11755d9c20ae0bc",
+  "royale/casa/servidor.js": "02878e762c83c78548f206ef28e96ae18deb27dd2653a99e1292f432083c121a",
   "royale/content/achievements.json": "c1431d66877c390e78be99b34ab2d5c51c25fe3d194f918716ab04ae9e20b4ab",
   "royale/content/ai_decks.json": "75029d3ce530f7c4d57739a13ecc0c4e746b9e422df4ef5788c4c979e28255a7",
   "royale/content/arenas.json": "6fe3762d86ea9fd9766c1b8522abce5f969439d4d08d428b28137fffe22b32d3",
@@ -353,16 +353,16 @@
   "shared/royale/clanes.js": "c790e884a5498c455b1745a9dcc421f77bd17a81038c844b22bae8e0e4d4539c",
   "shared/royale/contrato.js": "98413aa970563f9351fca7597cf4e05a4890e7b8c5b56ec80f70dda7e5f203a4",
   "shared/royale/filtro.js": "d725c18ea3f7e8aee4742a6f75791f0c553b08485d77d9b7e6bb5882b8e980ce",
-  "shared/royale/linea.js": "f916ff12bdf3f8b205f01500dddb6efeeaa711306280f39d9e9cece1ab48524f",
+  "shared/royale/linea.js": "ef38bf2c7276cafd55c38b461ccbe82129942101608c482d26825756ea86e3a5",
   "tools/royale/monedas.mjs": "6fc0be08189315f52627765fb41d0a661ab7347376207c99a8d6cb43cb313ac4"
  },
  "salidas": {
-  "contenido.json": "a81bca107aeabdb522f5fcd7a35ff7ce32a1b1162eaf59f58052ef94436940e0",
-  "contenido.json.br": "9fa02615fbb96c534f3fef6456580f302f08fc12d56798f6e2a4615a4037cce8",
-  "royale.css": "016b424f74b9ee3898b3123f9c82952222faff8bd36769cb21ba405163323740",
-  "royale.css.br": "4138d096fc6d55b83efc0ec7237c4a474da2e862bee9b3245df5a17be175930e",
-  "royale.js": "e4d537746f9015f8176638561999e90b34430eef846f9c71fdca87093bd882c6",
-  "royale.js.br": "45dc4d12d5584c2db9c89f840499f5d79936bff12556d316fbec389b10d379fa",
+  "contenido.json": "039cb514316af5337dc71872d8f7fe05ae2c8607b4eed04f1f7cde15ab56fd34",
+  "contenido.json.br": "50f49e012710d67dd03ccc62c7d3c3a5e4a0ad472b7bb80199fa87b76c41be17",
+  "royale.css": "cea388e59a894c2cb906a59d86888832848d4c7b689d093ba1edeab1713a048c",
+  "royale.css.br": "f7c94a789afb146283a5f9124455a8e4346948baf587b3bb02a15d533fdc31c8",
+  "royale.js": "e9eca01093583f7a4f3bee6cc66941007cbf64d49ebfb212397e9b9811df027e",
+  "royale.js.br": "09b30bdd5206c35d1d8f6c3e18c04215cdafa618269a93aefa5b5b2fee8281dc",
   "v1/assets/arenas/abismo_eterno_banner.webp": "d52baaaa633ede7757301be4b80f520aaa965c2b508391c9cb17d9776c66630b",
   "v1/assets/arenas/abismo_eterno_diorama.webp": "8a20989d307d767c7e7d2e702c518082bbe22f4aed43d6e13912f1aa4f917960",
   "v1/assets/arenas/abismo_eterno_field.webp": "7e65c7f1dd7243f1910fbb21d3312293937de53f95cfe824c83a315e2b5dc42c",
@@ -1696,6 +1696,6 @@
  },
  "otros": {
   "server/royale/batallas.cjs": "19965ae8eea8e7043e15a889b166fbe4de98d03d8e5af4896188994b14696ee1",
-  "server/royale/motor.js": "02a2adce56a6ee5a52e8f7ad9f754e8237ea4429995a2e250cd83b15b0bba77b"
+  "server/royale/motor.js": "319a54a650690e6c7c4769902c8529790d88ea380a9f754d4e6d60a17cad39e9"
  }
 }

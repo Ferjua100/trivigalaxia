@@ -1,6 +1,7 @@
 // Operation Royale en línea · el final de una batalla en dos navegadores de verdad (docs/ROYALE-EN-LINEA.md §10): lo que dice el servidor es lo que se ve y lo que queda en la cuenta.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { COPAS_PARA_LA_LIGA } from '../../shared/royale/linea.js';
 import { newClass } from '../deberes-kit.js';
 import { OPTS, abrir } from '../navegador-kit.js';
 import { hasta, servidorEnLinea } from '../royale-linea-kit.js';
@@ -26,7 +27,7 @@ async function entra(t, srv, quien) {
 
 test('acaba la batalla: cada pantalla enseña lo suyo, las copas y las monedas son las de su cuenta, y volver a abrir no las da otra vez', { ...OPTS, timeout: 115_000 }, async (t) => {
   const srv = await servidorEnLinea(t), { students } = await newClass(srv, { people: 2 });
-  students.forEach((x, i) => conPartida(srv, x, (save) => { save.flags = { ...save.flags, tutorialDone: true, tutorial: { step: 'done', done: true, gifted: true } }; save.decks = { active: 0, list: [[...MAZOS[i]]] }; save.online = { roads: { classic: { trophies: 800, best: 800 } } }; }));
+  students.forEach((x, i) => conPartida(srv, x, (save) => { save.flags = { ...save.flags, tutorialDone: true, tutorial: { step: 'done', done: true, gifted: true } }; save.decks = { active: 0, list: [[...MAZOS[i]]] }; save.online = { roads: { classic: { trophies: 800, best: 800 } } }; save.onlineLeague = { unlocked: true, unlockedAt: 1, celebrated: true }; }));
   const dos = [await entra(t, srv, students[0]), await entra(t, srv, students[1])]; if (dos.includes(null)) return;
   const marcos = dos.map(([, marco]) => marco), antes = students.map((x) => srv.services.wallet.balance(x.id).coins);
   await Promise.all(marcos.map((marco) => marco.locator('button', { hasText: 'Buscar rival' }).first().click()));
@@ -42,4 +43,30 @@ test('acaba la batalla: cada pantalla enseña lo suyo, las copas y las monedas s
   if (process.env.FOTOS) for (const [i, [page]] of dos.entries()) await page.screenshot({ path: `${process.env.FOTOS}/final-${i}.png` });
   const fijo = copas(); await dos[0][0].reload(); await dos[0][0].waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 40_000 }); await new Promise((bien) => { setTimeout(bien, 2500); });
   assert.deepEqual(copas(), fijo); assert.deepEqual(dos.map(([page]) => page.fallos), [[], []]);
+});
+
+test('la Liga: el candado dice lo que falta, se abre al ganar y los dos juegan por liga', { ...OPTS, timeout: 118_000 }, async (t) => {
+  const srv = await servidorEnLinea(t), { students } = await newClass(srv, { people: 2 }), N = COPAS_PARA_LA_LIGA;
+  // A Ana le falta una victoria. Leo ya había llegado con la cifra de antes: la tiene al abrir el juego
+  students.forEach((x, i) => conPartida(srv, x, (save) => { save.flags = { ...save.flags, tutorialDone: true, tutorial: { step: 'done', done: true, gifted: true } }; save.decks = { active: 0, list: [[...MAZOS[i]]] }; save.online = { roads: { classic: { trophies: i ? N : N - 30, best: i ? N : N - 30 } } }; }));
+  const dos = [await entra(t, srv, students[0]), await entra(t, srv, students[1])]; if (dos.includes(null)) return;
+  const [[pagina, ana], [, leo]] = dos, foto = async (n) => { if (process.env.FOTOS) await pagina.screenshot({ path: `${process.env.FOTOS}/liga-${n}.png` }); };
+  const celebra = async (marco) => { const v = marco.locator('.olg-cel-modal'); await v.waitFor({ timeout: 20_000 }); assert.match(await v.innerText(), new RegExp(`Has llegado a ${N} copas Online`)); await foto(marco === ana ? 'celebra' : 'celebra-leo'); await marco.locator('.olg-cel-go').click(); await v.waitFor({ state: 'detached' }); };
+  await celebra(leo); await ana.evaluate(() => window.__MR.router.go('online'));
+  await ana.locator('button', { hasText: 'Competitivo' }).first().click(); const candado = ana.locator('.olg-lock-modal'); await candado.waitFor();
+  const dice = await candado.innerText(); assert.ok(dice.includes(`${N - 30} / ${N} copas Online`) && dice.includes('Te faltan 30 copas Online.') && !/5\.000/.test(dice), dice); await foto('candado');
+  await ana.locator('.olg-lock-modal button', { hasText: 'Entendido' }).click(); await candado.waitFor({ state: 'detached' });
+  await leo.locator('button', { hasText: 'Clásico' }).first().click();
+  const juegan = async (boton) => {
+    await Promise.all([ana, leo].map((marco) => marco.locator('button', { hasText: boton }).first().click()));
+    await Promise.all([ana, leo].map((marco) => marco.waitForFunction(() => window.__MR_BATTLE?.engine.state.tick > 60 && !window.__MR_BATTLE.engine.state.ended, null, { timeout: 40_000 })));
+    await leo.evaluate(() => window.__MR_BATTLE.driver.issue('surrender', {}));
+    await Promise.all([ana, leo].map((marco) => marco.waitForFunction(() => window.__MR.router.current === 'results', null, { timeout: 25_000 })));
+  };
+  await juegan('Buscar rival'); await hasta(() => guardada(srv, students[0]).onlineLeague?.unlocked, 'que se abra en su cuenta'); await foto('final');
+  for (const marco of [ana, leo]) await marco.evaluate(() => window.__MR.router.go('online'));
+  await celebra(ana); await leo.locator('button', { hasText: 'Competitivo' }).first().click(); await foto('sala');
+  await juegan('Buscar rival de liga'); await hasta(() => guardada(srv, students[0]).onlineLeague.season?.battles === 1, 'que cuente'); await foto('final-liga');
+  assert.equal(guardada(srv, students[0]).onlineLeague.points, 30); assert.equal(guardada(srv, students[1]).onlineLeague.points, 0); assert.equal(guardada(srv, students[0]).online.roads.classic.best, N);
+  assert.deepEqual(dos.map(([page]) => page.fallos), [[], []]);
 });

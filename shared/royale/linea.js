@@ -6,6 +6,12 @@
  */
 export const ABIERTO = true;
 
+/**
+ * Con cuántas copas Online, en Clásico o en Touchdown, se abre la Liga (Competitivo Online). ESTE es el único sitio: `royale:juntar` lo pone en el contenido, y de ahí lo leen la pantalla,
+ * el candado y el servidor. Son 7 victorias, y hasta 300 no se pierden copas: por qué esa cifra, en docs/ROYALE-EN-LINEA.md §10. Si se sube, quien ya la abrió la conserva.
+ */
+export const COPAS_PARA_LA_LIGA = 200;
+
 /** La conexión del juego es otra que la de la página: `/ws?canal=royale` (server/realtime/gateway.js, `channel`). */
 export const CANAL = 'royale';
 /** Un mensaje no puede pasar de 16 KB: lo que no cabe va a trozos. */

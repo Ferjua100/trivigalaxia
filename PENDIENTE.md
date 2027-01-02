@@ -3,7 +3,7 @@
 Para seguir en una conversación nueva de Claude Code: conectar este repositorio y decir **«lee PENDIENTE.md de la rama material-pendiente y sigue desde ahí»**.
 
 ## Lo publicado
-Rama `main`, versión 27: https://trivigalaxia.onrender.com. Cada subida a `main` se publica sola en Render (uno o dos minutos de corte). Las cuentas y el progreso están en el disco de Render, no aquí. Empezar por `README.md` y `docs/`; cada juego tiene su documento.
+Rama `main`, versión 28: https://trivigalaxia.onrender.com. Cada subida a `main` se publica sola en Render (uno o dos minutos de corte). Las cuentas y el progreso están en el disco de Render, no aquí. Empezar por `README.md` y `docs/`; cada juego tiene su documento.
 
 ## Hecho y sin publicar
 | Rama | Qué lleva |
@@ -15,8 +15,8 @@ Rama `main`, versión 27: https://trivigalaxia.onrender.com. Cada subida a `main
 ## Por hacer, en orden
 1. La 27 ya está publicada (2 de enero de 2027): la Liga de Operation Royale se abre con 200 copas y, en portátil, la operación va a la derecha.
 2. Operation Royale en línea: HECHO, `docs/ROYALE-EN-LINEA.md` en `main`. Lo siguiente es el clan de la clase.
-3. **Clan de la clase** (chat, misiones, escudo): EN MARCHA desde el 2 de enero; `clan/plan`. El horario del chat lo pone el docente, también de noche.
-4. **El planeta de la clase y la casa de cada alumno**: `planeta/plan`, con los dibujos ya hechos en `planeta/piezas` y la muestra en `planeta/capturas/muestra-planeta-2.html`. Manda `SEGUNDO-NIVEL.md`.
+3. **Clan de la clase** (chat, misiones, escudo): HECHO y publicado en la 28, `docs/CLAN.md`. Nace apagado en cada clase. El horario del chat lo pone el docente, también de noche.
+4. **El planeta de la clase y la casa de cada alumno** (EN MARCHA desde el 2 de enero): `planeta/plan`, con los dibujos ya hechos en `planeta/piezas` y la muestra en `planeta/capturas/muestra-planeta-2.html`. Manda `SEGUNDO-NIVEL.md`.
 5. **Temporadas y Carnaval**, antes del 25 de enero (si no llega lo anterior, esto pasa delante).
 6. **Crucigramas, tercera versión y álbum de palabras**: `crucigramas/SEGUNDA-VERSION.md`.
 7. Escalera estelar en línea, Scrabble, tablero por clases, planetas de Navidad y Halloween, y un juego de plataformas con jefes.

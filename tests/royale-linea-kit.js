@@ -56,6 +56,12 @@ export async function conecta(srv, cuenta, { clase, entra = true, escala = 1 } =
 }
 
 const MAZOS = () => { const ids = contenido.cards.filter((carta) => !carta.token).map(({ id }) => id); return [ids.slice(0, 8), ids.slice(8, 16), ids.slice(16, 24), ids.slice(24, 32)]; };
+/** Las cartas con las que va a jugar, en su partida guardada: el servidor no deja entrar con otras (piezas/premios.js). */
+function tiene({ db, ctx, services: { royale } }, uid, cartas) {
+  const id = Number(uid.slice(1)), guardada = db.prepare('SELECT save FROM royale_saves WHERE user_id = ?').pluck().get(id), save = guardada ? JSON.parse(guardada) : royale.abre(id).nueva;
+  for (const carta of cartas) save.cards[carta] ??= { level: 1, shards: 0, obtainedAt: 1, skin: null };
+  db.prepare("INSERT INTO royale_saves (user_id, rev, writer, seq, version, save, updated_at) VALUES (?, 1, '', 0, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET rev = rev + 1, save = excluded.save").run(id, save.schemaVersion, JSON.stringify(save), ctx.now());
+}
 /** Juega como un niño: cada segundo y pico pone una carta que puede pagar, en un sitio que vale. */
 function pulgar(lado, motor) {
   let siguiente = 20 + lado * 9, vez = lado;
@@ -73,7 +79,7 @@ function pulgar(lado, motor) {
  * @returns {Promise<{ sala: string, jugadores: object[], ticks(): number[], hasta(tick, ms?): Promise, acaba(): Promise, para(): void }>}
  */
 export async function juegan(srv, ...jugadores) {
-  const mazos = MAZOS(), ruta = [];
+  const mazos = MAZOS(), ruta = []; jugadores.forEach(({ uid }, i) => tiene(srv, uid, mazos[i]));
   const lados = await Promise.all(jugadores.map(async ({ sesion, saludo }, i) => {
     const encuentro = await sesion.findMatch('classic'), sala = await sesion.prepareRoom(encuentro, 'classic');
     await sesion.publishMe(sala, { nick: saludo.apodo, deck: mazos[i], ready: true });

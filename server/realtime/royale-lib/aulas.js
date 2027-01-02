@@ -112,7 +112,7 @@ export function creaLinea(ctx, ajustes = {}) {
     return {
       almacen: aula.almacen, adios, auth: { uid, token: { firebase: { sign_in_provider: 'anonymous' } } },
       espera: aula.arbitro.espera,
-      saludo: { uid, codigo: aula.codigo, clase: { id: yo.groupId, nombre: yo.nombre }, apodo: aula.apodos().get(uid), profe: yo.profe },
+      saludo: { uid, codigo: aula.codigo, clase: { id: yo.groupId, nombre: yo.nombre }, apodo: aula.apodos().get(uid), profe: yo.profe, varias: yo.varias },
     };
   }
 

@@ -6018,3 +6018,16 @@ Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagad
 
 `GET /save` → `{ rev, save, clase, cuenta, nueva? }` · `PUT /save?user=&rev=&writer=&seq=` → `{ rev, cuenta, quedan?, corrige? }`, con la partida y lo hecho desde la última vez en el cuerpo (`application/octet-stream`, con gzip o sin él). Es la única puerta de sus monedas: paga, cobra y sortea el servidor. Solo con sesión, y solo lo propio.
 `400` si no tiene la forma de una partida o trae una orden que no vale, o menos de lo que ya había, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después o `'cero'` si su profe la ha puesto a cero, `413` si no cabe. Con `cero: true`, `GET` avisa de eso mismo a quien no estaba. A un profe, `GET` le da siempre una con todo abierto en `nueva`, y de lo que mande no se guarda nada. Mensaje: `royale_cero`, a quien le acaban de poner a cero la partida. `PUT /clase` es lo que pone un profe para sus clases. Reglas: [`docs/ROYALE.md`](ROYALE.md) §4 y §6.
+
+**En línea** (docs/ROYALE-EN-LINEA.md). La batalla va por el WebSocket (`canal=royale`). Con el juego en línea cerrado, las de profe responden `404`, menos `GET /linea`.
+
+| | quién | |
+|---|---|---|
+| `GET /encargos?sala=<id>` | sesión | lo que tiene sin cobrar → `{ encargos, nada?, mazo? }`. `nada` (`llenas`, `noVale`, `sinAcabar`): esa batalla no da premio, y por qué. `mazo`: no se le ha dejado entrar, y por qué carta. 90 por minuto |
+| `GET /linea` | profe | sus clases → `{ abierto, cursoNuevo, clases: [{ id, nombre, cerrada, curso, dentro: [{ apodo, estado, con }] }] }`; `estado`: `sala`, `buscando` o `jugando` |
+| `PUT /linea/:id` | profe | `{ cerrada }` → la clase. Cerrada, nadie entra ni busca; las batallas en marcha se acaban |
+| `POST /linea/:id/curso` | profe | curso nuevo: las copas en línea de todos, a cero → la clase |
+| `GET /clanes/:id` | profe | los clanes de esa clase → `{ max, clanes: [{ id, nombre, escudo, entrar, guerra, miembros }], sueltos }`. Las tres siguientes contestan lo mismo, ya cambiado |
+| `PATCH /clanes/:id/:clan` | profe | `{ nombre }` |
+| `DELETE /clanes/:id/:clan` | profe | borra el clan |
+| `PUT /clanes/:id/alumnos/:alumno` | profe | `{ clan }`, o `null` para sacarlo |

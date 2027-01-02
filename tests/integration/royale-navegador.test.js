@@ -41,7 +41,7 @@ const en = (f) => f.evaluate(() => window.__MR.router.current), va = (f, a, p = 
 const guardada = (srv, who) => { const x = srv.db.prepare('SELECT save FROM royale_saves WHERE user_id = ?').pluck().get(who.id); return x ? JSON.parse(x) : null; };
 
 test('la primera vez: su menú y su tutorial, sin pedir nada fuera; cada pantalla se abre entera, y lo que aún no hay lo dice ella', LARGA, async (t) => {
-  const srv = await startTestServer(); t.after(() => srv.close());
+  const srv = await startTestServer({ config: { ROYALE_LINEA: false } }); t.after(() => srv.close());      // con lo en línea cerrado: abierto lo miran royale-cuenta y royale-linea
   const ana = await srv.registerUser({ username: 'AnaPrimera' }), page = await entra(t, srv, ana); if (!page) return;
   let f = dentro(page);
   await f.waitForSelector('.tuto-next'); assert.match(await f.locator('body').innerText(), /¡Bienvenido al reino!/);

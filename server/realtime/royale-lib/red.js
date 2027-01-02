@@ -8,10 +8,10 @@
 //   → { t: 'ry_t', i, n, s }           un `m` que no cabe en un mensaje, a trozos
 //   ← { t: 'ry', m: [respuesta…] }     ['r', id, error|null, valor?] · ['v', id, todo] · ['d', id, [[ruta, valor]…]] lo que ha cambiado · ['e', id, motivo] no se puede escuchar
 import { consulta, en, partes } from '../../../shared/royale/arbol.js';
-import { MAX_TROZOS } from '../../../shared/royale/linea.js';
+import { MAX_TROZOS, POR_MENSAJE } from '../../../shared/royale/linea.js';
 
 /** Lo que puede pedir una sola conexión. Una batalla son unas 10 órdenes por segundo; al entrar en una pantalla, unas decenas de golpe. */
-const TOPES = { oyentes: 200, despedidas: 50, ruta: 800, porMensaje: 400, ordenes: 1500, ventanaMs: 5000 };
+const TOPES = { oyentes: 200, despedidas: 50, ruta: 800, porMensaje: POR_MENSAJE, ordenes: 1500, ventanaMs: 5000 };
 
 /**
  * @param {object} canal el de gateway.channel()

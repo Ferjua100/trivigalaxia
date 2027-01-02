@@ -6,8 +6,8 @@ El juego de origen habla con una base de datos de Firebase: un árbol de claves,
 
 ## 1. Abrir y cerrar
 
-- `ABIERTO` en `shared/royale/linea.js`. Hoy `false`: las pantallas dicen «¡Muy pronto!», nadie conecta y el servidor no carga nada. **Lo cambia solo quien junte las partes.**
-- `ROYALE_LINEA=1` (o `0`) en el entorno manda sobre eso. Es para servidores de prueba.
+- `ABIERTO` en `shared/royale/linea.js`, hoy `true`. Con `false`, las pantallas dicen «¡Muy pronto!», nadie conecta y el servidor no carga nada: es la forma de cerrarlo todo de golpe.
+- `ROYALE_LINEA=0` (o `1`) en el entorno manda sobre eso, sin tocar el código.
 - `GET /api/royale/save` lleva `linea: true|false`. La página se lo da al juego como `puente.linea = { url }` o `null`.
 
 ## 2. La conexión y las aulas
@@ -43,7 +43,7 @@ Los ganchos reciben `(auth, sets, antes, ahora)`, con `sets = [[camino, valor]�
 
 ## 4. La red y el SDK del navegador
 
-`royale/casa/juego/firebase.js` sustituye a `src/vendor/firebase.js`: los mismos nombres que usa el juego, sobre nuestra conexión. Lo que uno escribe se ve al momento en su pantalla; el servidor lo confirma o lo niega. Si se corta la red, vuelve solo y **repite lo que no se confirmó**. Los mensajes están explicados arriba de `royale-lib/red.js`.
+`royale/casa/juego/firebase.js` sustituye a `src/vendor/firebase.js`: los mismos nombres que usa el juego, sobre nuestra conexión. Lo que uno escribe se ve al momento en su pantalla; el servidor lo confirma o lo niega. Si se corta la red, vuelve solo, cada vez más despacio aunque la batalla siga pidiendo cosas, y **repite lo que no se confirmó**. Los mensajes están explicados arriba de `royale-lib/red.js`.
 
 - Los «sigo aquí» de una batalla (30 por segundo) se juntan y salen cada 120 ms.
 - Un mensaje no pasa de 16 KB. Lo que no cabe va a trozos, hasta 96 KB. Más, se rechaza.
@@ -52,7 +52,7 @@ Los ganchos reciben `(auth, sets, antes, ahora)`, con `sets = [[camino, valor]�
 
 ## 5. Guardar
 
-Migración **697**: `royale_nodos` (una fila por cada cosa de cada colección de una clase) y `royale_vivo`. La 698 es para «árbitro/premios» y la 699 para «clanes», si las necesitan. La versión 23 no mira estas tablas.
+Migración **697**: `royale_nodos` (una fila por cada cosa de cada colección de una clase) y `royale_vivo`. La **698** es `royale_encargos` (§10). La 699 no ha hecho falta. La versión 23 no mira estas tablas.
 
 - Cada 2 s se escribe solo lo que ha cambiado.
 - **Lo del momento no se guarda** (`MOMENTO` en `guarda.js`): salas, colas, retos, parejas y presencia. Una colección nueva que no valga para nada sin gente dentro, ahí.
@@ -104,7 +104,7 @@ final = { sala, duo, meta, uids, w, r, t, h, raras }
 - **Borrar la clase**: se va todo con ella.
 - La descarga de datos de una cuenta lleva `royale_linea`: solo lo suyo, por clases.
 
-## 10. Reparto entre tres, sin pisarse
+## 10. Las piezas
 
 Cada parte tiene su **pieza** en `server/realtime/royale-lib/piezas/`. Es `(ctx, linea) → { … }`, todo opcional:
 
@@ -119,27 +119,38 @@ Cada parte tiene su **pieza** en `server/realtime/royale-lib/piezas/`. Es `(ctx,
 
 Para entrar desde fuera del juego (una ruta del profe): `ctx.services.royaleLinea.conAula(groupId, (aula) => …)`. Sirve con el aula abierta o cerrada, y guarda al acabar.
 
-| Parte | Suyo y de nadie más |
-|---|---|
-| **Cuenta, clase y profe** | `royale-lib/identidad.js`, `piezas/cuenta.js`, `royale/casa/juego/enlinea.js`, `royale/casa/juego/accountClient.js`. En `royale/src`: `net/{classService,classCode,classMathService,nickname,teacherKey,firebaseClient}.js`, `ui/{onlineClient,classMathClient}.js`, `ui/screens/{online,accountView,teacher,teacherView,teacherMath,teacherMathView,teacherEvents,teacherLeague,settings}.js`. Pruebas `royale-cuenta-*` |
-| **Árbitro y premios** | `royale-lib/arbitro.js`, `taller.js`, `piezas/premios.js`, `royale/casa/batallas.js`, migración 698. En `royale/src`: `net/{lockstep,onlineSession,room,matchmaking,protocol,draftService,leagueService,eventChallengeService,rtdbTransport}.js`, `net/duo*.js`, `progression/{onlineStats,onlineRoad,onlineLeague,eventChallenge*,clanWarSystem}.js`, `ui/{onlineHub,onlineLeagueView,draftView,eventsView}.js`, `ui/duo*.js`, `ui/screens/{onlineBattle,onlineLeague,onlineRoad,draft,duoBattle,duoRoad,competitive,events,results}.js`. Pruebas `royale-arbitro-*` y `royale-premios-*` |
-| **Clanes** | `piezas/clanes.js`, migración 699. En `royale/src`: `net/clan*.js`, `net/chatFilter.js`, `ui/{clanClient,clanView,clanWarView,clanBadge}.js`, `ui/screens/{clan,clanWarDecks,teacherClans}.js`. Pruebas `royale-clanes-*` |
-| **Quien junte, y nadie más** | `shared/royale/`, el resto de `royale-lib/` (`aulas`, `red`, `almacen`, `reglas`, `aduana`, `guarda`, `limpieza`), `server/realtime/{royale,gateway}.js`, `server/{index,config}.js`, `server/services/{accountData,groups}.js`, `royale/casa/{puente,contenido}.js`, `royale/casa/juego/firebase.js`, `royale/src/net/onlineConfig.js`, `royale/src/ui/screens/home.js`, `public/js/views/royale.js`, `tools/royale/`, migración 697, este documento, `tests/royale-*-kit.js`, `tests/**/royale-linea*`, y **todo lo que se genera**: `public/royale/{royale.js,royale.css,contenido.json}*`, `public/royale/hecho.json`, `royale/huellas.json`, `server/royale/`. También `ABIERTO` y `VIEWS_VERSION` |
+- Lo que hace una y usa otra va en `linea`: `linea.cuenta`, `linea.premios`, `linea.clanes`.
+- Lo que se cambia del juego de origen va como siempre: se edita `royale/src`, y luego `royale:traer -- --parches` y `royale:juntar`. Los premios solo los apunta el servidor: una pantalla nueva no puede escribirlos.
 
-- El archivo de `royale/src` que no salga aquí es de quien junte: se le pide. El parche va con su archivo (`tools/royale/parches/<carpeta>/<archivo>.diff`).
-- Cada parte hace `npm run royale:traer -- --parches` y luego `royale:juntar` en **su** copia para probar. **No sube lo generado**: lo rehace quien junta. En los parches, solo los de sus archivos.
-- Una ruta nueva del servidor, en un archivo nuevo: `server/routes/royale-<parte>.js`.
-- Entre partes, lo que hace una y usa otra va en `linea` (por ejemplo `linea.premios = { … }`), dicho aquí.
+### Cuenta, clase y profe (`piezas/cuenta.js`, `identidad.js`, `royale/casa/juego/{enlinea,profe}.js`)
 
-### Lo que le queda a cada una
+- Quien no puede entrar ve por qué y qué hacer. Con dos clases se elige, y la próxima vez se vuelve a la última. Quien entra en otra a mitad de una batalla la acaba en la suya.
+- **Un profe entra mirando**: no sale en la sala, ni en las colas, ni en los retos, hasta que pulsa «Jugar con la clase» (`profeJuega/<código>/<uid>`). Nunca sale en la tabla de la liga.
+- En su Zona del profesor: «En línea» (quién está y contra quién juega, cerrar y abrir la sala, curso nuevo) y «Clanes». Cerrar la sala (`classes/<código>/meta/closed`) saca de las colas y deja acabar las batallas. Sigue cerrada aunque la clase se vacíe.
+- Un cambio de nombre en la web se nota cuando se cierra el aula, unos 2 minutos después de irse el último.
 
-- **Cuenta, clase y profe.** Hoy quien no tiene clase, tiene varias o no tiene permiso ve «No se pudo conectar con el servidor»: falta decírselo (`ctx.account.motivo` y `.clases` ya llegan) y dejar elegir clase. Quitar de la sala el código de la clase. Que el profe no salga en las colas de sus alumnos si no quiere, y que no gane ni gaste. Las pantallas del profe. `closed`, `season` y `classMath` los cambiaba el profe desde el juego: `classes` está cerrada, así que necesitan su ruta. Un cambio de nombre en la web no cambia el que ya está escrito en clanes y tablas.
-- **Árbitro y premios.** Hoy el mazo, los niveles y las copas de la sala son **los que dice el juego**, y las copas, la liga, la guerra y los desafíos los sigue escribiendo cada pantalla en su partida. Nada de eso se puede abrir así. Decidir qué ve quien trae un mazo que no vale.
-- **Clanes.** `serverCfg.chat = 'quick'` ya deja solo frases hechas. Faltan los dos filtros del nombre, qué pasa si se va el líder (`borra`), las donaciones hechas por el servidor, lo que ve y cambia el profe, y que las guerras no castiguen a una clase que juega uno o dos días por semana.
+### Premios (`piezas/premios.js`, `server/services/royale/encargos.js`, `royale/casa/enlinea-premios.js`)
+
+- El mazo, los niveles, las copas y los adornos salen de la **partida guardada**. Con un mazo que no vale no se entra, y se dice qué carta es.
+- El árbitro acaba → una fila por jugador y batalla en `royale_encargos` (`UNIQUE (user_id, clave)`) → la pantalla la pide y la aplica como la orden `encargo` → el servidor la repite con **su** fila. Si nadie la cobra en 10 minutos, la aplica el servidor la próxima vez que se guarde la partida: cerrar el juego no quita una derrota. Un cofre de guerra no se aplica solo.
+- **Un profe** juega con todas las cartas y ve sus premios, pero no se le apunta ni se le gasta nada. El alumno que juega contra él sí cobra lo normal, con los topes del día.
+
+### Clanes (`piezas/clanes.js`, `shared/royale/{clanes,filtro}.js`)
+
+Son equipos **dentro de la clase**, hechos por los alumnos. No son el clan de la clase (docs/CLAN.md), y la pantalla lo explica.
+
+- 8 por clan. Solo frases preparadas: nada que escribir, ni descripción. El nombre pasa por el filtro del juego y por el de la web.
+- **Donar**: la carta sale de una partida y entra en la otra en una sola operación. El servidor mira si al que dona le sobra.
+- Para una clase que juega uno o dos días por semana: un pedido de cartas dura 8 días (en origen, 1), y al líder que no viene se le releva a las 3 semanas (en origen, 1).
+- **Guerra**, de lunes a viernes (UTC): 4 batallas al día con cualquier mazo completo (en origen, una por mazo). Los puntos del clan son los de todos **repartidos entre los que han entrado esa semana**, como poco entre 3: un clan grande no gana por serlo. Hacen falta dos clanes.
+
+### Buscar rival y no encontrarlo
+
+Con 19 en clase sobra uno. Se sigue buscando, y a los 30 s (al minuto en origen; `tools/royale/juntar.mjs`) sale «🤖 Jugar contra la máquina», que deja la cola y lo dice. **Nunca** se pone a la máquina en el sitio de un compañero. En 2 contra 2, guerra y desafíos solo se avisa.
 
 ## 11. Pruebas
 
-- `tests/unit/royale-linea.test.js`, `tests/integration/royale-linea.test.js` y `royale-linea-navegador.test.js` (dos navegadores; sin Playwright se salta). `tests/royale-linea-kit.js`: `servidorEnLinea`, `conecta`, `juegan`.
+- `tests/unit/royale-linea.test.js`, `tests/integration/royale-linea.test.js` y `royale-linea-navegador.test.js` (dos navegadores; sin Playwright se salta). `tests/royale-linea-kit.js`: `servidorEnLinea`, `conecta`, `juegan` (pone las cartas del mazo en la partida de cada uno). Cada pieza tiene las suyas: `royale-cuenta*`, `royale-premios*`, `royale-clanes*`.
 - Las de red **del juego de origen**, sin cambiarlas, contra nuestro almacén: `ROYALE_ORIGEN=/ruta node tools/royale/pruebas-de-red.mjs [nombres]`. Con `ARBITRO=1`, también con árbitro. Van **sin aduana ni piezas**: dicen que el almacén y las reglas son fieles, no que la web esté bien. Son unos 10 minutos.
 - No valen las que empiezan creando cuentas con PIN: `accounts_*`, `mathclass_rules`, `mathclass_old_rules` y «ranking con CUENTA» de `league`. Con árbitro tampoco «reincorporación» de `match`: obliga a un alumno a escribir la copia, y aquí no puede.
 

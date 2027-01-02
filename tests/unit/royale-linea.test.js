@@ -68,7 +68,7 @@ test('los nombres y los códigos', () => {
   assert.equal(userIdDe(uidDe(42)), 42); for (const malo of ['u', 'u0x1', 'x1', 'u-1', 42]) assert.equal(userIdDe(malo), null);
   for (const nombre of ['Ana', 'Leo_99', 'ñandú feliz volador', '--', 'a', '😀😀']) assert.match(aApodo(nombre), /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{0,10}[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]$/);
   assert.equal(new Set(Array.from({ length: 5000 }, (_, i) => codigoDeClase(i + 1))).size, 5000); assert.match(codigoDeClase(1), /^[A-Z0-9]{6}$/);
-  assert.equal(ABIERTO, false, 'se abre al final, cuando estén todas las partes');
+  assert.equal(ABIERTO, true, 'están todas las partes');
 });
 
 test('la migración se puede repetir, y borrar la clase se lleva lo suyo', () => {

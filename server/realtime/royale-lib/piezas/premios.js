@@ -1,4 +1,4 @@
-// PARTE «árbitro/premios» (docs/ROYALE-EN-LINEA.md §9 y §10). Con qué se juega sale de la partida guardada en la cuenta, no de lo que diga la pantalla; y lo que se gana
+// PARTE «árbitro/premios» (docs/ROYALE-EN-LINEA.md §10). Con qué se juega sale de la partida guardada en la cuenta, no de lo que diga la pantalla; y lo que se gana
 // o se pierde lo apunta el servidor, una vez por batalla, cuando el árbitro dice quién ha ganado (server/services/royale/encargos.js). La guerra de clanes, en el árbol.
 import { en, esNodo, fuera } from '../../../../shared/royale/arbol.js';
 import { uidDe, userIdDe } from '../../../../shared/royale/linea.js';

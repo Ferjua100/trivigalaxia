@@ -1,4 +1,4 @@
-// Operation Royale en línea · cobrar una batalla (docs/ROYALE-EN-LINEA.md §9), sin red: el ordenador y el servidor hacen lo mismo con el mismo encargo, sea como sea la batalla.
+// Operation Royale en línea · cobrar una batalla (docs/ROYALE-EN-LINEA.md §10), sin red: el ordenador y el servidor hacen lo mismo con el mismo encargo, sea como sea la batalla.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

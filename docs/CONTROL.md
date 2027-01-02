@@ -175,7 +175,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - **Crucigramas** (docs/CRUCIGRAMAS.md §6.8): en el panel van en su propio apartado. Apagado el juego, el interruptor de su online queda en gris y sin efecto. Al alumno que esté dentro
   se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
 
-- **Operation Royale** (docs/ROYALE.md §3): `torres`. Apagado, desaparece su mundo del mapa y no se entra; la batalla que está en marcha se deja acabar.
+- **Operation Royale** (docs/ROYALE.md §3): `torres`. Apagado, desaparece su mundo del mapa y no se entra; la batalla que está en marcha se deja acabar. Para quitar **solo** lo de jugar en línea, y en una clase, su profe cierra la sala desde el propio juego: Zona del profesor, «En línea».
 - **Multiplica Birds** (docs/BIRDS.md §3): `birds`. Apagado, desaparece su mundo del mapa y no se entra; el nivel en marcha se deja acabar y las partidas se quedan guardadas.
 - **Clásicos** (docs/CLASICOS.md §2.4): un interruptor para todos, `classics`, y uno por juego, `cards`, `chess` y `draw`, también en su apartado. Un juego vale si están encendidos el suyo y el de todos. Al apagarlo, las mesas que esperan y las colas se cierran con un aviso, la que ya juega termina sin «¡Otra!», desaparece del portal y se
   esconden los logros que ya no se pueden conseguir (nadie pierde los que tiene; con solo uno de los dos apagado se quedan los de jugar o ganar a cualquier juego). La Ayuda y el portal nombran solo los encendidos. Es un juego en línea: quien tenga apagado jugar en línea no puede entrar en ninguna mesa.

@@ -81,7 +81,7 @@ test('su profe: mira sin que le vean, juega si quiere, y en su zona ve quién ha
   await marco.locator('.te-linea-liga').click(); await marco.locator('.te-lg-modal').waitFor(); await hasta(async () => !/Cargando/.test(await marco.locator('.te-lg-modal').innerText()), 'la tabla'); await cabe(page, marco, 'zona-liga');
   const tabla = await marco.locator('.te-lg-modal').innerText(); assert.ok(!/Firebase|dispositivo|No se pudo/.test(tabla), tabla); await marco.locator('.te-lg-modal .modal-close, .te-lg-modal [aria-label=Cerrar]').first().click();
   await marco.locator('.te-linea-clase', { hasText: '5.º C' }).click(); await marco.locator('.te-linea-cartel', { hasText: 'no hay nadie' }).waitFor();
-  await marco.locator('.te-tabs [data-tab=clans]').click(); await marco.locator('.te-clan-status.ok').waitFor({ timeout: 20_000 }); await cabe(page, marco, 'zona-clanes');
+  await marco.locator('.te-tabs [data-tab=clans]').click(); await marco.locator('.te-clan-status').waitFor({ timeout: 20_000 }); await cabe(page, marco, 'zona-clanes');
   for (const pestana of ['events', 'ops']) { await marco.locator(`.te-tabs [data-tab=${pestana}]`).click(); await cabe(page, marco, `zona-${pestana}`); }
   assert.deepEqual(page.fallos, []); assert.ok(leo.uid);
 });

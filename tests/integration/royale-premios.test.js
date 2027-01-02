@@ -1,4 +1,4 @@
-// Operation Royale en línea · con qué se entra en una batalla y qué se gana (docs/ROYALE-EN-LINEA.md §9), con la web entera y las pantallas hablando con ella.
+// Operation Royale en línea · con qué se entra en una batalla y qué se gana (docs/ROYALE-EN-LINEA.md §10), con la web entera y las pantallas hablando con ella.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

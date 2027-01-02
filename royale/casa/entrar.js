@@ -1,4 +1,4 @@
-// ENTRAR EN UNA BATALLA con la partida al día (docs/ROYALE-EN-LINEA.md §9): el servidor mira en la partida guardada si ese mazo es suyo. Lo rellena pedidos.js, que es quien la manda;
+// ENTRAR EN UNA BATALLA con la partida al día (docs/ROYALE-EN-LINEA.md §10): el servidor mira en la partida guardada si ese mazo es suyo. Lo rellena pedidos.js, que es quien la manda;
 // la conexión (royale/src/net/onlineSession.js) solo conoce esto.
 export const entrar = {
   /** Antes de decir con qué se juega: una carta recién comprada tiene que haber llegado. */

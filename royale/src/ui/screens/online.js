@@ -26,6 +26,7 @@
 import { h, clear, imgWithFallback } from '../dom.js';
 import { sanitizeNick } from '../../net/nickname.js';
 import { puente } from '../../../casa/puente.js';   // [web]
+import { startLadder } from './play.js';   // [web]
 import { cambiaDeClase, ponProfeJuega, soloMira } from '../../../casa/juego/enlinea.js';
 import { conexion } from '../../../casa/juego/firebase.js';
 import { fmt } from '../../core/util.js';
@@ -980,7 +981,7 @@ export default {
       this.searchToken++;
       this.renderLobby();
     } }, 'Cancelar');
-    this.frame(league ? LEAGUE_TEXT.searching : draft ? 'Buscando rival para Elección…' : 'Buscando rival…', `${draft ? `${DRAFT_TEXT.chip} · ` : ''}${league ? modeLabel('league') : modeLabel(mode)} · clase ${this.cls.code}`,
+    this.frame(league ? LEAGUE_TEXT.searching : draft ? 'Buscando rival para Elección…' : 'Buscando rival…', `${draft ? `${DRAFT_TEXT.chip} · ` : ''}${league ? modeLabel('league') : modeLabel(mode)} · ${conexion.saludo?.clase.nombre ?? 'tu clase'}`,
       h(`div.ol-card.ol-searching${draft ? '.ol-draft-search' : ''}${league ? '.ol-league-search' : ''}`, {},
         league ? h('span.ol-kind-chip.is-league', {}, LEAGUE_TEXT.chipRanked) : null,
         draft ? h('span.ol-kind-chip.is-friendly.is-draft', {}, DRAFT_TEXT.chipNoTrophies) : null,
@@ -997,6 +998,15 @@ export default {
       lonely.replaceChildren(
         h('p.ol-lonely-text', {}, league ? LEAGUE_TEXT.lonely : draft ? 'Nadie más está buscando Elección ahora mismo. Seguimos esperando…' : 'Nadie más está buscando ahora mismo. Seguimos esperando…'),
         h('p.ol-dim', {}, league ? LEAGUE_TEXT.lonelyHint : draft ? 'Dile a un compañero que pulse «🃏 Buscar Elección», o rétale desde la sala.' : 'Dile a un compañero que pulse «🔎 Buscar rival», o rétale desde la sala.'));
+      // [web] Con 19 en clase sobra uno: se sigue buscando, y quien quiera lo deja y juega solo, dicho claramente. Nunca se hace pasar a la máquina por un compañero.
+      lonely.append(h('button.btn.btn-blue.ol-maquina', { onclick: async (ev) => {
+        sfx(ctx, 'click');
+        ev.currentTarget.disabled = true;
+        const r = await this.session.cancelSearch().catch(() => ({ matched: null }));
+        if (!this.alive || token !== this.searchToken || r?.matched) return;
+        this.searchToken++;
+        if (mode === 'touchdown') ctx.router.go('touchdown', { modeId: 'touchdown' }); else startLadder(ctx);
+      } }, '🤖 Jugar contra la máquina'), h('p.ol-dim', {}, 'Si juegas contra la máquina, dejas de buscar.'));
       try { this.session.keepWaiting?.(); } catch { /* nada */ }
     };
     let match;
@@ -1314,7 +1324,7 @@ export default {
       await this.session.setStatus('lobby').catch(() => {});
       if (!this.alive) return;
       if (e?.code === 'draft-read') { this.exitTo('No se pudo preparar la partida. Prueba otra vez.'); return; }
-      this.exitTo(`${rivalNick} no ha llegado a la partida.${this.origin === 'clan' ? '' : ' ¡Busca otro rival!'}`);
+      this.exitTo(e?.code === 'deck' ? e.message : `${rivalNick} no ha llegado a la partida.${this.origin === 'clan' ? '' : ' ¡Busca otro rival!'}`);
     }
   },
 
@@ -1458,7 +1468,7 @@ export default {
       this.exitTo(notice);
     };
     const cancel = h('button.btn.btn-red.ol-cancel', { onclick: () => { sfx(ctx, 'click'); cancel.disabled = true; stop(); } }, 'Cancelar');
-    this.frame('Buscando batalla de guerra…', `⚔️ Guerra de clanes · Mazo ${d.deck + 1} · clase ${this.war.code}`,
+    this.frame('Buscando batalla de guerra…', `⚔️ Guerra de clanes · Mazo ${d.deck + 1} · ${conexion.saludo?.clase.nombre ?? 'tu clase'}`,
       h('div.ol-card.ol-searching.ol-war-search', {},
         h('div.ol-radar', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('span.ol-radar-me', {}, avatarEl(avatarOf(ctx.content, me.avatar)))),
         h('p.ol-wait-text', {}, 'Buscando a un rival de otro clan de tu clase…'),
@@ -1529,7 +1539,7 @@ export default {
     } catch (e) {
       if (!this.alive || token !== this.searchToken) return;
       await room.leave?.().catch?.(() => {});
-      this.exitTo('Tu rival no ha llegado a la batalla. No has gastado el mazo: ¡busca otra!');
+      this.exitTo(e?.code === 'deck' ? e.message : 'Tu rival no ha llegado a la batalla. No has gastado el mazo: ¡busca otra!');
     }
   },
 
@@ -1659,7 +1669,7 @@ export default {
       clearOnlinePending(ctx);
       try { C?.battleCancelled?.(ev.eventId, { room: room.room }); } catch (e2) { console.warn('[desafío] cancelar', e2); }
       await room.leave?.().catch?.(() => {});
-      this.exitTo('Tu rival no ha llegado a la partida. No cuenta: ¡busca otro!');
+      this.exitTo(e?.code === 'deck' ? e.message : 'Tu rival no ha llegado a la partida. No cuenta: ¡busca otro!');
     }
   },
 

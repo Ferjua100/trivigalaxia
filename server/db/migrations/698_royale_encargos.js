@@ -1,4 +1,4 @@
-// Operation Royale en línea: lo que el servidor tiene que dar a cada uno (docs/ROYALE-EN-LINEA.md §9).
+// Operation Royale en línea: lo que el servidor tiene que dar a cada uno (docs/ROYALE-EN-LINEA.md §10).
 //   clave     de qué es: 'rooms/<clase>/<sala>', 'curso:<cuándo>', 'guerra:<semana>'. Con UNIQUE, una batalla solo se apunta una vez, pase lo que pase
 //   que       el encargo entero, en JSON · t   cuándo pasó · aplicado   cuándo se cobró; null, todavía no
 // Con la cuenta se va todo. La versión 23 no mira esta tabla.

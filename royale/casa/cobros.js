@@ -1,4 +1,4 @@
-// COBRAR EN EL ORDENADOR lo que el servidor ha apuntado de las batallas en línea (docs/ROYALE-EN-LINEA.md §9). Se hace al momento, como una orden más (pedidos.js),
+// COBRAR EN EL ORDENADOR lo que el servidor ha apuntado de las batallas en línea (docs/ROYALE-EN-LINEA.md §10). Se hace al momento, como una orden más (pedidos.js),
 // y el servidor la repite con su propio encargo. Lo usan las pantallas de batalla (ctx.enLinea.final) y, para lo que se quedó sin ver, el arranque y cada guardado.
 const ESPERAS = [0, 400, 700, 700, 1000, 1500, 2000, 2500];      // el árbitro acaba un poco después que la pantalla
 const MAS_TARDE = 25_000;                                        // quien se va a medias: hasta que se le da por ido

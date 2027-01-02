@@ -1,18 +1,19 @@
-@@ -26,4 +26,6 @@
+@@ -26,4 +26,7 @@
  import { h, clear, imgWithFallback } from '../dom.js';
 -import { sanitizeNick, nickProblem, suggestNick } from '../../net/nickname.js';
 -import { normalizeClassCode } from '../../net/classCode.js';
 +import { sanitizeNick } from '../../net/nickname.js';
 +import { puente } from '../../../casa/puente.js';   // [web]
++import { startLadder } from './play.js';   // [web]
 +import { cambiaDeClase, ponProfeJuega, soloMira } from '../../../casa/juego/enlinea.js';
 +import { conexion } from '../../../casa/juego/firebase.js';
  import { fmt } from '../../core/util.js';
-@@ -43,3 +45,3 @@
+@@ -43,3 +46,3 @@
  import { LEAGUE_TEXT, leagueTexts, leagueModeInfo, openLeagueLock, openLeagueCelebration, openLeagueSeasonEnd, leaguePanel, leagueRankingCard, leagueHelpParts, leagueSearchButton } from '../onlineLeagueView.js';
 -import { HUB_TEXT, hubBar, mountHub, unmountHub, onlinePrizeCount, openHowItWorks, openMyClass as openMyClassModal } from '../onlineHub.js';
 +import { HUB_TEXT, hubBar, mountHub, unmountHub, onlinePrizeCount, openHowItWorks } from '../onlineHub.js';
  import { clanBadgeInfo } from '../clanClient.js';
-@@ -52,2 +54,10 @@
+@@ -52,2 +55,10 @@
  
 +/** [web] Lo mismo que CLASS_NOTICES, para un profe. */
 +const PROFE_NOTICES = {
@@ -23,7 +24,7 @@
 +};
 +
  /** Batalla de guerra a medias (recarga o cierre): lo que pasa con los puntos, dicho igual en todas las pantallas. */
-@@ -116,11 +126,9 @@
+@@ -116,11 +127,9 @@
  
 -/** Pasos para el profe (pantalla sin servidor y guía). Puro. */
 -export const TEACHER_STEPS = [
@@ -42,11 +43,11 @@
 +  h('p.ol-dim', {}, 'Mientras tanto, puedes jugar contra la IA en la Subida de trofeos o en Touchdown.'),
 +  h('div.ol-actions', {}, h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver')));
  
-@@ -222,2 +230,3 @@
+@@ -222,2 +231,3 @@
      if (params.rejoin) { this.renderRejoin(params.rejoin); return; }
 +    if (params.motivo) { this.renderAccountClass(params.motivo); return; }   // [web] estaba dentro y el servidor le ha sacado
      this.start();
-@@ -287,12 +296,3 @@
+@@ -287,12 +297,3 @@
      this.state = 'noconfig';
 -    this.frame('Online', 'Juega en directo contra un compañero de tu clase',
 -      h('div.ol-card.ol-noconfig', {},
@@ -60,28 +61,28 @@
 -          h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
 +    this.frame('Online', 'Juega en directo contra un compañero de tu clase', comingSoon(ctx, 'Aquí jugarás en directo contra tus compañeros de clase. Lo estamos preparando.'));
    },
-@@ -309,3 +309,4 @@
+@@ -309,3 +310,4 @@
        if (!this.alive) return;
 -      this.renderError(e?.message || 'No se pudo conectar con el servidor. Prueba de nuevo.', { account: e?.code === 'need-pin' });
 +      if (ctx.account?.motivo) { this.renderAccountClass(ctx.account.motivo); return; }   // [web]
 +      this.renderError(e?.message || 'No se pudo conectar con el servidor. Prueba de nuevo.');
        return;
-@@ -317,4 +318,4 @@
+@@ -317,4 +319,4 @@
      if (hasAccount(ctx) && !(this.params.mode || this.params.again)) {
 -      if (!o.classCode || !o.nick || ['removed', 'missing'].includes(ctx.account.classState)) { this.renderAccountClass(); return; }
        await this.joinClass(o.classCode, o.nick, { quiet: true });
 +      if (this.params.notice && this.alive) ctx.ui.toast?.show(this.params.notice, { icon: '🏫', type: 'info', duration: 5000 });
        return;
-@@ -334,3 +335,3 @@
+@@ -334,3 +336,3 @@
      }
 -    this.renderJoin();
 +    await this.joinClass(o.classCode, o.nick, { quiet: true });
    },
-@@ -347,2 +348,3 @@
+@@ -347,2 +349,3 @@
      this.params = { ...this.params, direct: null };
 +    if (!await this.teacherMayPlay()) { if (this.alive) { if (this.origin === 'lobby') await this.joinClass(o.classCode, o.nick, { quiet: true }); else this.exitTo(); } return; }   // [web]
      if (d.kind === 'war') { this.startWar(d); return; }
-@@ -373,21 +375,25 @@
+@@ -373,21 +376,25 @@
  
 -  /** Con cuenta: la clase no vale (quitado de la clase, clase eliminada o cerrada). El código se escribe en Mi cuenta. */
 -  renderAccountClass(text = null) {
@@ -122,13 +123,13 @@
 -  renderError(text, { account = false } = {}) {
 +  renderError(text) {
      const { ctx } = this;
-@@ -400,4 +406,3 @@
+@@ -400,4 +407,3 @@
          h('div.ol-actions', {},
 -          account ? h('button.btn.btn-primary.ol-to-account', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('account'); } }, '☁️ Ir a Mi cuenta') : null,
 -          h(`button.btn${account ? '' : '.btn-primary'}`, { onclick: () => { sfx(ctx, 'click'); this.start(); } }, '🔄 Reintentar'),
 +          h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); this.start(); } }, '🔄 Reintentar'),
            h('button.btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
-@@ -406,46 +411,3 @@
+@@ -406,46 +412,3 @@
    // ---------------------------------------------------------------- unirse a la clase
 -  renderJoin(errorText = null) {
 -    const { ctx } = this;
@@ -176,7 +177,7 @@
 -
 +  // [web] El código y el apodo los pone el servidor: aquí no se teclea nada.
    async joinClass(codeIn, nickIn, { quiet = false } = {}) {
-@@ -456,5 +418,5 @@
+@@ -456,5 +419,5 @@
      try { r = await this.session.joinClass(codeIn, { nick, avatar: myAvatar(ctx).id, tr: modeTrophies(ctx, memory.mode), mode: nm(), lg: myLeagueFlag(ctx), td: (() => { try { return ctx.duo?.enabled?.() ? ctx.duo.trophies() : null; } catch { return null; } })(), ti: (() => { try { return ctx.eventChallenge?.presenceTitle?.() || null; } catch { return null; } })() }); }
 -    catch (e) { if (this.alive) this.renderJoin(e?.message || 'No se pudo entrar en la clase. Prueba de nuevo.'); return; }
 +    catch { if (this.alive) this.renderError('No se pudo entrar en la clase. Prueba de nuevo.'); return; }
@@ -184,11 +185,11 @@
 -    if (!r?.ok) { setOnlineIdentity(ctx, { nick }); this.renderJoin(r?.reason || 'Ese código no existe. Pídeselo a tu profe.'); return; }
 +    if (!r?.ok) { if (r?.closed) { this.watchClosed(r.code); this.renderAccountClass('closed'); } else this.renderError('No se pudo entrar en la clase. Prueba de nuevo.'); return; }
      setOnlineIdentity(ctx, { nick, classCode: r.code });
-@@ -474,2 +436,3 @@
+@@ -474,2 +437,3 @@
      try { if (this.session.duoEnabled) this.offs.push(this.session.watchDuoInvites((list) => onDuoInvites(this, list))); } catch { /* nada */ }
 +    this.watchClosed(r.code);
      this.renderLobby();
-@@ -483,2 +446,17 @@
+@@ -483,2 +447,17 @@
  
 +  /** [web] Su profe cierra la sala con gente dentro, o la vuelve a abrir: se nota en el momento, sin tocar nada. */
 +  watchClosed(code) {
@@ -206,14 +207,14 @@
 +  },
 +
    /** «Curso nuevo» recibido en directo (escucha de meta.season; sigue viva fuera de esta pantalla, p. ej. jugando). */
-@@ -640,4 +618,4 @@
+@@ -640,4 +619,4 @@
      const back = h('button.btn.btn-small.ol-back', { 'aria-label': 'Volver', onclick: () => { sfx(ctx, 'click'); if (this.origin === 'events') { this.backToEvent(); return; } ctx.router.go(this.origin === 'clan' ? 'clan' : 'home', this.war ? { tab: 'war' } : {}, { replace: true }); } }, '◀ Volver');
 -    const sub = HUB_TEXT.sub(this.cls?.label, this.cls?.code);
 -    const chip = h('button.ol-myclass', { type: 'button', 'aria-label': HUB_TEXT.myClassAria, onclick: () => { sfx(ctx, 'click'); this.openMyClass(); } },
 +    const sub = HUB_TEXT.sub(this.cls?.label);
 +    const chip = h('button.ol-myclass', { type: 'button', 'aria-label': 'Mi clase', onclick: () => { sfx(ctx, 'click'); this.openMyClass(); } },
        avatarEl(avatarOf(ctx.content, this.me?.avatar), 'ol-avatar.ol-myclass-av'), h('span.ol-me', {}, this.me?.nick || '¿?'), h('span.ol-myclass-caret', { 'aria-hidden': 'true' }, '▾'));
-@@ -646,2 +624,8 @@
+@@ -646,2 +625,8 @@
        ...kids.filter(Boolean));
 +    // [web] Un profe que mira: cualquier botón de buscar, retar o invitar pregunta antes si quiere jugar con la clase
 +    if (tab === 'play' && soloMira(this.session?.fb)) page.addEventListener('click', (e) => {
@@ -222,7 +223,7 @@
 +      this.teacherMayPlay();
 +    }, true);
      let clanInfo = null;
-@@ -658,13 +642,36 @@
+@@ -658,13 +643,36 @@
  
 -  /** Ventana «🏫 Mi clase»: código, apodo, privacidad y «Cambiar de clase» (sin cuenta) / «☁️ Ir a Mi cuenta» (con cuenta). */
 +  /** [web] Ventana «🏫 Mi clase»: la clase y el nombre con el que le ven. Quien está en varias puede ir a otra. */
@@ -268,13 +269,50 @@
 +    return h('div.ol-notice.ol-profe', { dataset: { mira: String(mira) } }, h('span', {}, mira ? '👩‍🏫 Estás mirando: tus alumnos no te ven ni les tocas de rival. ' : '👩‍🏫 Estás jugando con la clase: tus alumnos te ven y les puedes tocar de rival. '),
 +      h('button.btn.btn-small.ol-profe-cambia', { type: 'button', onclick: () => { sfx(this.ctx, 'click'); this.setTeacherPlays(mira); } }, mira ? 'Jugar con la clase' : 'Solo mirar'));
    },
-@@ -801,3 +808,3 @@
+@@ -801,3 +809,3 @@
      }
 -    const noticeEl = notice ? h('div.ol-notice', {}, notice) : null;
 +    const noticeEl = [notice ? h('div.ol-notice', {}, notice) : null, this.teacherNotice()].filter(Boolean);   // [web]
  
-@@ -1570,3 +1577,3 @@
+@@ -975,3 +983,3 @@
+     } }, 'Cancelar');
+-    this.frame(league ? LEAGUE_TEXT.searching : draft ? 'Buscando rival para Elección…' : 'Buscando rival…', `${draft ? `${DRAFT_TEXT.chip} · ` : ''}${league ? modeLabel('league') : modeLabel(mode)} · clase ${this.cls.code}`,
++    this.frame(league ? LEAGUE_TEXT.searching : draft ? 'Buscando rival para Elección…' : 'Buscando rival…', `${draft ? `${DRAFT_TEXT.chip} · ` : ''}${league ? modeLabel('league') : modeLabel(mode)} · ${conexion.saludo?.clase.nombre ?? 'tu clase'}`,
+       h(`div.ol-card.ol-searching${draft ? '.ol-draft-search' : ''}${league ? '.ol-league-search' : ''}`, {},
+@@ -992,2 +1000,11 @@
+         h('p.ol-dim', {}, league ? LEAGUE_TEXT.lonelyHint : draft ? 'Dile a un compañero que pulse «🃏 Buscar Elección», o rétale desde la sala.' : 'Dile a un compañero que pulse «🔎 Buscar rival», o rétale desde la sala.'));
++      // [web] Con 19 en clase sobra uno: se sigue buscando, y quien quiera lo deja y juega solo, dicho claramente. Nunca se hace pasar a la máquina por un compañero.
++      lonely.append(h('button.btn.btn-blue.ol-maquina', { onclick: async (ev) => {
++        sfx(ctx, 'click');
++        ev.currentTarget.disabled = true;
++        const r = await this.session.cancelSearch().catch(() => ({ matched: null }));
++        if (!this.alive || token !== this.searchToken || r?.matched) return;
++        this.searchToken++;
++        if (mode === 'touchdown') ctx.router.go('touchdown', { modeId: 'touchdown' }); else startLadder(ctx);
++      } }, '🤖 Jugar contra la máquina'), h('p.ol-dim', {}, 'Si juegas contra la máquina, dejas de buscar.'));
+       try { this.session.keepWaiting?.(); } catch { /* nada */ }
+@@ -1309,3 +1326,3 @@
+       if (e?.code === 'draft-read') { this.exitTo('No se pudo preparar la partida. Prueba otra vez.'); return; }
+-      this.exitTo(`${rivalNick} no ha llegado a la partida.${this.origin === 'clan' ? '' : ' ¡Busca otro rival!'}`);
++      this.exitTo(e?.code === 'deck' ? e.message : `${rivalNick} no ha llegado a la partida.${this.origin === 'clan' ? '' : ' ¡Busca otro rival!'}`);
+     }
+@@ -1453,3 +1470,3 @@
+     const cancel = h('button.btn.btn-red.ol-cancel', { onclick: () => { sfx(ctx, 'click'); cancel.disabled = true; stop(); } }, 'Cancelar');
+-    this.frame('Buscando batalla de guerra…', `⚔️ Guerra de clanes · Mazo ${d.deck + 1} · clase ${this.war.code}`,
++    this.frame('Buscando batalla de guerra…', `⚔️ Guerra de clanes · Mazo ${d.deck + 1} · ${conexion.saludo?.clase.nombre ?? 'tu clase'}`,
+       h('div.ol-card.ol-searching.ol-war-search', {},
+@@ -1524,3 +1541,3 @@
+       await room.leave?.().catch?.(() => {});
+-      this.exitTo('Tu rival no ha llegado a la batalla. No has gastado el mazo: ¡busca otra!');
++      this.exitTo(e?.code === 'deck' ? e.message : 'Tu rival no ha llegado a la batalla. No has gastado el mazo: ¡busca otra!');
+     }
+@@ -1570,3 +1587,3 @@
      const cancel = h('button.btn.btn-red.ol-cancel', { onclick: () => { sfx(ctx, 'click'); cancel.disabled = true; stop(); } }, 'Cancelar');
 -    this.frame(C.messages.searching, `${view.emoji || '🏆'} ${view.name || 'Desafío online'} · clase ${o.classCode}`,
 +    this.frame(C.messages.searching, `${view.emoji || '🏆'} ${view.name || 'Desafío online'}`,
        h('div.ol-card.ol-searching.ol-ev-search', { dataset: { event: d.eventId } },
+@@ -1654,3 +1671,3 @@
+       await room.leave?.().catch?.(() => {});
+-      this.exitTo('Tu rival no ha llegado a la partida. No cuenta: ¡busca otro!');
++      this.exitTo(e?.code === 'deck' ? e.message : 'Tu rival no ha llegado a la partida. No cuenta: ¡busca otro!');
+     }

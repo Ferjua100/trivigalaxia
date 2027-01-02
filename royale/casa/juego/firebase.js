@@ -3,7 +3,7 @@
 //
 // Aquí no hay cuentas ni contraseñas: quién es cada uno lo dice la cookie de la web. «Entrar como anónimo» es entrar en la clase.
 import { claves, consulta, en, esNodo, fuera, igual, normal, partes, pon } from '../../../shared/royale/arbol.js';
-import { MAX_TROZOS, RITMO_MS, TROZO } from '../../../shared/royale/linea.js';
+import { MAX_TROZOS, POR_MENSAJE, RITMO_MS, TROZO } from '../../../shared/royale/linea.js';
 
 /** Lo pone royale/casa/juego/enlinea.js antes de que el juego conecte. */
 export const conexion = {
@@ -72,8 +72,9 @@ class Base {
   }
   ahora() { return Date.now() + this.desfase; }
 
+  /** Tras un corte se espera lo que toca (cae), por muchas cosas que pida el juego mientras: si no, una batalla insistiría sin parar. */
   abre() {
-    if (this.ws || !this.quiere) return;
+    if (this.ws || this.reloj || !this.quiere) return;
     const ws = this.ws = new WebSocket(this.url ?? conexion.url);
     ws.onmessage = ({ data }) => { if (this.ws === ws) this.recibe(JSON.parse(data)); };
     ws.onclose = ({ code }) => { if (this.ws === ws) this.cae(code); };
@@ -115,7 +116,13 @@ class Base {
     if (codigo === CERRADA.otroSitio) { this.niega('otro-sitio'); return; }
     // Cada vez más despacio, y cada ordenador a su aire: tras una actualización vuelven 19 a la vez
     const tarda = Math.min(this.intentos > 12 ? 15_000 : 4000, 300 * 2 ** this.intentos++);
-    this.reloj = setTimeout(() => this.abre(), tarda * (0.7 + Math.random() * 0.6));
+    this.reloj = setTimeout(() => this.ya(), tarda * (0.7 + Math.random() * 0.6));
+  }
+  /** Sin esperar más: le toca, o lo ha pedido alguien. */
+  ya() {
+    clearTimeout(this.reloj);
+    this.reloj = null;
+    this.abre();
   }
   /** No se vuelve a intentar: lo que esperaba respuesta ya no la va a tener. */
   niega(motivo, clases) {
@@ -134,6 +141,7 @@ class Base {
   cierra() {
     this.quiere = false;
     clearTimeout(this.reloj);
+    this.reloj = null;
     const { ws } = this;
     this.ws = null;
     ws?.close();
@@ -142,7 +150,7 @@ class Base {
   dentro() {
     this.quiere = true;
     if (this.listo) return Promise.resolve();
-    return new Promise((bien, mal) => { this.entrando.push({ bien, mal }); this.abre(); });
+    return new Promise((bien, mal) => { this.entrando.push({ bien, mal }); this.ya(); });
   }
 
   // ───────── mandar ─────────
@@ -188,12 +196,19 @@ class Base {
     this.espera = null;
     if (!this.listo || !this.cola.length) return;
     for (const [, id] of this.cola) { const pedida = this.pedidas.get(id); if (pedida) pedida.mandada = true; }
-    const texto = JSON.stringify(this.cola);
+    const { cola } = this;
     this.cola = [];
     this.ultimoEnvio = performance.now();
-    if (texto.length <= TROZO) { this.ws.send(`{"t":"ry","m":${texto}}`); return; }
+    for (let i = 0; i < cola.length;) i += this.manda(cola.slice(i, i + POR_MENSAJE));
+  }
+  /** Las que quepan de estas en un mensaje (tras un corte largo puede haber muchas) → cuántas han salido */
+  manda(ordenes) {
+    const texto = JSON.stringify(ordenes);
+    if (texto.length > MAS_GRANDE && ordenes.length > 1) return this.manda(ordenes.slice(0, Math.ceil(ordenes.length / 2)));
+    if (texto.length <= TROZO) { this.ws.send(`{"t":"ry","m":${texto}}`); return ordenes.length; }
     const n = Math.ceil(texto.length / TROZO);
     for (let i = 0; i < n; i++) this.ws.send(JSON.stringify({ t: 'ry_t', i, n, s: texto.slice(i * TROZO, (i + 1) * TROZO) }));
+    return ordenes.length;
   }
 
   // ───────── lo que llega ─────────
@@ -321,7 +336,7 @@ export const signOut = async (auth) => { ponUsuario(auth, null); };
 
 export const getDatabase = (app) => (app.base ??= new Base(app));
 export const goOffline = (base) => base.cierra();
-export const goOnline = (base) => { base.quiere = true; base.abre(); };
+export const goOnline = (base) => { base.quiere = true; base.ya(); };
 export const ref = (base, ruta = '') => new Sitio(base, partes(ruta));
 export const child = (sitio, ruta) => new Sitio(sitio.base, [...sitio.camino, ...partes(ruta)]);
 export const serverTimestamp = () => ({ '.sv': 'timestamp' });

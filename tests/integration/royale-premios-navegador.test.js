@@ -1,4 +1,4 @@
-// Operation Royale en línea · el final de una batalla en dos navegadores de verdad (docs/ROYALE-EN-LINEA.md §9): lo que dice el servidor es lo que se ve y lo que queda en la cuenta.
+// Operation Royale en línea · el final de una batalla en dos navegadores de verdad (docs/ROYALE-EN-LINEA.md §10): lo que dice el servidor es lo que se ve y lo que queda en la cuenta.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { newClass } from '../deberes-kit.js';

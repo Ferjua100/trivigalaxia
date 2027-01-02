@@ -257,6 +257,15 @@ export default {
     ], { cls: 'cl-page-noclan', hub: true });
     load();
     this.loadNoClanWar(warChests);
+    // [web] Toda la clase abre «Clan» a la vez: el clan que acaba de crear un compañero sale solo, sin pulsar 🔄 (si no, cada uno haría el suyo).
+    const vez = this.listaViva = {};
+    const mira = () => this.later(async () => {
+      if (this.listaViva !== vez || this.state !== 'noclan') return;
+      const nueva = await this.svc.listClans().catch(() => null);
+      if (nueva && all && JSON.stringify(nueva) !== JSON.stringify(all) && this.state === 'noclan') { all = nueva; paint(); }
+      mira();
+    }, 5000);
+    mira();
   },
 
   /** Quita de la partida las solicitudes que ya no existen (rechazadas o caducadas). */

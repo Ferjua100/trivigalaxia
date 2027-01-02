@@ -20,7 +20,7 @@ export const TROZOS = Object.freeze({
   arenas: ['unlocked', 'bestTrophies', 'floor', 'roadClaimed', 'roadGot'],
   touchdown: ['trophies', 'bestTrophies', 'floor', 'stadiumsUnlocked', 'roadClaimed', 'chestWins', 'prizeRound'],
   competitive: ['unlocked', 'unlockedAt', 'points', 'shield', 'streak', 'lossStreak', 'graceUsed', 'chestWins', 'lossToday', 'season', 'lifetime', 'history', 'ranksReached', 'pendingSeasonReward', 'wins', 'bestRankIndex', 'seasonsPlayed'],
-  // El juego en línea: copas y caminos, la Liga, 2 contra 2 y los desafíos (docs/ROYALE-EN-LINEA.md §9)
+  // El juego en línea: copas y caminos, la Liga, 2 contra 2 y los desafíos (docs/ROYALE-EN-LINEA.md §10)
   online: ['roads', 'stats', 'friendly', 'history'], duo: ['version', 'trophies', 'best', 'claimed', 'season', 'updatedAt', 'stats', 'rooms', 'lastResult'], events: ['challenges', 'challengesDone'],
   onlineLeague: ['version', 'unlocked', 'unlockedAt', 'celebrated', 'points', 'season', 'lifetime', 'reached', 'claimed', 'pendingSeasonReward', 'history', 'day', 'rooms', 'lastResult'],
 });

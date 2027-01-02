@@ -1,4 +1,4 @@
-// LO QUE DA UNA BATALLA EN LÍNEA (docs/ROYALE-EN-LINEA.md §9). Quién ha ganado lo dice el árbitro del servidor, que lo apunta como un ENCARGO en la cuenta de cada uno
+// LO QUE DA UNA BATALLA EN LÍNEA (docs/ROYALE-EN-LINEA.md §10). Quién ha ganado lo dice el árbitro del servidor, que lo apunta como un ENCARGO en la cuenta de cada uno
 // (server/services/royale/encargos.js). Aquí se cobra, con las mismas piezas que en origen repartían los premios al acabar la batalla (onEnd() de ui/screens/onlineBattle.js).
 // Es una orden más (ordenes.js): la hace el ordenador al momento y la repite el servidor, que pone SU encargo en lugar del que le llega y solo una vez.
 import { processBattleResult, settleAbandonedBattle } from '../src/battle/battleResults.js';

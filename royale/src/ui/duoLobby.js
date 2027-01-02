@@ -3,6 +3,7 @@
 // espera «Sois N de 4», el equipo formado, las cancelaciones y la entrada en la sala de CUATRO. Navega a `duoBattle`.
 // SOLO PERSONAS: en ningún sitio se ofrece jugar contra la IA ni se rellena un hueco; si no hay cuatro, se espera.
 // `scr` es el objeto de la pantalla online.js (ctx, session, cls, me, classmates, state, searchToken, later, frame…).
+import { conexion } from '../../casa/juego/firebase.js';   // [web]
 import { h, imgWithFallback } from './dom.js';
 import { fmt } from '../core/util.js';
 import { DUO_TEXT, duoWaitText, duoClock, duoModeInfo, duoMateRow, duoMateStatus, duoAbandonNotice } from './duoView.js';
@@ -119,7 +120,7 @@ function waitScreen(scr, { token, mate = null, onCancel }) {
   };
   paintSlots();
   const t0 = Date.now();
-  scr.frame(DUO_TEXT.mode, `clase ${scr.cls.code} · con copas 2 vs 2`,
+  scr.frame(DUO_TEXT.mode, `${conexion.saludo?.clase.nombre ?? 'Tu clase'} · con copas 2 vs 2`,
     h('div.ol-card.ol-searching.duo-wait', {},
       h('div.duo-slots', {}, mine, h('div.duo-slots-vs', { 'aria-hidden': 'true' }, 'VS'), theirs),
       main,
@@ -394,10 +395,11 @@ async function enterMatch(scr, match, pair, wait) {
   wait.setReady();
   sfx(ctx, 'unlock');
   let room = null;
-  const failed = async () => {
+  const failed = async (e) => {
     wait.stop();
     try { await room?.leave?.(); } catch { /* nada */ }
     if (!scr.alive || token !== scr.searchToken) return;
+    if (e?.code === 'deck') { try { await scr.session.abortDuo?.(); } catch { /* nada */ } backToLobby(scr); return; }   // [web] su mazo no vale: el motivo ya lo dice el aviso (casa/entrar.js); esperar otra vez sería lo mismo
     // El equipo sigue completo: vuelve solo a la espera (si mi compañero es quien no llegó, la espera lo dirá en segundos).
     teamReady(scr, pair, { notice: DUO_TEXT.notArrived, avoidRoom: match.room });
   };
@@ -425,7 +427,7 @@ async function enterMatch(scr, match, pair, wait) {
     ctx.router.go('duoBattle', { room, start, classCode: room.code || scr.cls.code, me: { nick: scr.me.nick, avatar: scr.me.avatar } }, { replace: true });
   } catch (e) {
     console.warn('[2v2] sala', e?.code || e?.message || e);
-    await failed();
+    await failed(e);
   }
 }
 

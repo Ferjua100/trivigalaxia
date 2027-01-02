@@ -18,11 +18,17 @@ const filas = (srv, groupId) => srv.db.prepare('SELECT ruta FROM royale_nodos WH
 const nadie = (srv, groupId) => hasta(() => srv.services.royaleLinea.aulas.get(groupId).gente.size === 0, 'que el servidor vea que se han ido');
 const pone = ({ fb }, ruta, valor) => fb.sdk.set(fb.ref(ruta), valor);
 
-test('sin abrir: la página lo sabe, nadie entra y no se carga nada', async (t) => {
-  const srv = await startTestServer(); t.after(() => srv.close());
+test('cerrado (ROYALE_LINEA=0): la página lo sabe, nadie entra y no se carga nada', async (t) => {
+  const srv = await startTestServer({ config: { ROYALE_LINEA: false } }); t.after(() => srv.close());
   const { students: [ana] } = await newClass(srv, { people: 1 });
   assert.equal((await ana.client.get('/api/royale/save')).body.linea, false);
   await noEntra(srv, ana, 'cerrado');
+  assert.deepEqual(srv.services.royaleLinea.estado(), { aulas: 0, batallas: 0, reglas: false, motor: false, relojes: 0 });
+});
+test('sin decir nada está abierto, y tampoco se carga nada hasta que entra alguien', async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const { students: [ana] } = await newClass(srv, { people: 1 });
+  assert.equal((await ana.client.get('/api/royale/save')).body.linea, true);
   assert.deepEqual(srv.services.royaleLinea.estado(), { aulas: 0, batallas: 0, reglas: false, motor: false, relojes: 0 });
 });
 
@@ -119,7 +125,10 @@ for (const otroMotor of [false, true]) {
 test('se corta el wifi un momento: lo que dejó dicho se hace, vuelve solo y nada se pierde', LARGA, async (t) => {
   const srv = await servidorEnLinea(t), { group, students } = await newClass(srv, { people: 2 }), jugadores = await Promise.all(students.map((x) => conecta(srv, x)));
   const batalla = await juegan(srv, ...jugadores); await batalla.hasta(120);
-  jugadores[0].corta();
+  const { db } = jugadores[0].sesion.fb, abre = globalThis.WebSocket; let intentos = 0;
+  globalThis.WebSocket = class extends abre { constructor(...x) { super(...x); intentos++; } }; t.after(() => { globalThis.WebSocket = abre; });
+  db.intentos = 2; jugadores[0].corta();      // como si ya hubiera fallado dos veces: toca esperar casi un segundo como poco
+  await espera(600); assert.equal(intentos, 0, 'la batalla sigue pidiendo cosas, y aun así espera lo que toca');
   await hasta(() => en(arbol(srv, group.id), partes(`${batalla.sala}/conn/${jugadores[0].uid}/online`)) === false, 'que se note');
   const tick = Math.max(...batalla.ticks()); await batalla.hasta(tick + 120);
   assert.equal(en(arbol(srv, group.id), partes(`${batalla.sala}/conn/${jugadores[0].uid}/online`)), true);

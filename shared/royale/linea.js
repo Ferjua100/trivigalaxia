@@ -4,13 +4,15 @@
  * ¿Se puede jugar ya en línea? Con `false`, Online, Clan y los desafíos dicen «¡Muy pronto!» y nadie conecta. En un servidor de pruebas, ROYALE_LINEA=1 lo abre.
  * Lo cambia SOLO quien junte las partes, al publicar.
  */
-export const ABIERTO = false;
+export const ABIERTO = true;
 
 /** La conexión del juego es otra que la de la página: `/ws?canal=royale` (server/realtime/gateway.js, `channel`). */
 export const CANAL = 'royale';
 /** Un mensaje no puede pasar de 16 KB: lo que no cabe va a trozos. */
 export const TROZO = 12_000;
 export const MAX_TROZOS = 8;
+/** Y no lleva más órdenes que estas: el servidor no lo miraría. */
+export const POR_MENSAJE = 400;
 /** Los «sigo aquí» de una batalla (30 por segundo) se juntan: sale uno cada tanto. */
 export const RITMO_MS = 120;
 

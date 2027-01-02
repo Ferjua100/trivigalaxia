@@ -1,4 +1,4 @@
-// LOS ENCARGOS de Operation Royale en línea (docs/ROYALE-EN-LINEA.md §9): lo que ha pasado en una batalla, apuntado en la cuenta de cada uno en cuanto el árbitro lo sabe.
+// LOS ENCARGOS de Operation Royale en línea (docs/ROYALE-EN-LINEA.md §10): lo que ha pasado en una batalla, apuntado en la cuenta de cada uno en cuanto el árbitro lo sabe.
 // Se cobra con la partida: el juego lo pide, lo hace al momento como una orden más, y el servidor lo repite con lo que hay AQUÍ. Quien no lo pida, lo tiene igual (`viejos`).
 const DIA = 86_400_000;
 /** Lo que el juego tiene para cobrarlo él, y enseñarlo. Pasado esto lo cobra el servidor por su cuenta, para que nadie se salte una derrota. */

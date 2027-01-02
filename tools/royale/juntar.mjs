@@ -17,6 +17,8 @@ lee('tools/royale/monedas.mjs');
 const contenido = aMonedas(Object.fromEntries(readdirSync(join(RAIZ, 'royale/content'), { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => f.split(sep).join('/')).sort().map((f) => [f, JSON.parse(lee(`royale/content/${f}`))])));
 // Las batallas en línea van con un servidor de verdad en medio: las órdenes tardan algo más que en origen, y siempre lo mismo (docs/ROYALE-EN-LINEA.md §8)
 Object.assign(contenido['online_config.json'].lockstep, { inputDelayTicks: 12, adaptive: 0 });
+// A quien no encuentra rival se le ofrece jugar contra la máquina a los 30 s, no al minuto
+contenido['online_config.json'].matchmaking.aiOfferAfterSec = 30;
 // La hora y los dados del juego son los de casa, en el ordenador y en el servidor (royale/casa/hora-y-azar.js)
 const HORA = ['--define:Date=__Fecha', '--define:Math.random=__azar', '--inject:royale/casa/hora-y-azar.js', '--log-override:duplicate-object-key=silent'];
 const archivos = {

@@ -27,7 +27,8 @@ test('cada archivo del juego, quitados los parches, es el original; y no hay nin
 
 test('lo intocable no lleva ni una línea cambiada: las batallas, las cuentas, las cartas, los trofeos, las arenas, las misiones y los logros', () => {
   // Lo que se cambia de ahí es solo por las monedas (docs/ROYALE.md §6): quién paga, y cuánto lo dice el contenido ya convertido.
-  const INTOCABLE = /^battle\/(?!battleResults)|^math\/(?!mathEngine)|^economy\/(?!(shop|chests|wallet|rewards)\.js)|^progression\/(?!(daily|eventChallenge|touchdown|competitive|tutorial|eventsSystem))/;
+  // onlineStats y clanWarSystem: lo de las batallas en línea lo apunta el servidor (docs/ROYALE-EN-LINEA.md §10).
+  const INTOCABLE = /^battle\/(?!battleResults)|^math\/(?!mathEngine)|^economy\/(?!(shop|chests|wallet|rewards)\.js)|^progression\/(?!(daily|eventChallenge|onlineStats|clanWarSystem|touchdown|competitive|tutorial|eventsSystem))/;
   assert.deepEqual([...PARCHES, ...Object.keys(SUSTITUIDOS), ...Object.keys(QUITADOS)].filter((f) => INTOCABLE.test(f)), []);
 });
 

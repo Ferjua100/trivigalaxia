@@ -181,6 +181,7 @@ El juego hace cada cosa al momento, como el original, y la apunta como una **ord
 | `royale/casa/pedidos.js` | En el ordenador: apunta las órdenes, las manda y se ajusta a lo que contesta el servidor |
 | `royale/casa/servidor.js` → `server/royale/motor.js` | El motor sin pantalla. Lo hace `royale:juntar`, y una prueba mira que corresponda |
 | `server/services/royale/ordenes.js` | Repite las órdenes, mueve las monedas de la cuenta y apunta las operaciones, todo en la transacción que guarda la partida |
+| `698_royale_encargos.js` | Lo que da o quita cada batalla en línea, una fila por jugador. Lo aplica la orden `encargo` (docs/ROYALE-EN-LINEA.md §10). De lo en línea, también son órdenes `onlineRoad.*`, `onlineLeague.*`, `duo.*` y `eventChallenge.*` |
 | `696_royale_monedas.js` | Tabla `royale_cuentas`: semilla, última orden hecha y lo pagado |
 
 **Son del servidor** (`DEL_SERVIDOR` y `TROZOS`): las cartas y sus niveles, los cofres, la tienda, los trofeos y su récord, las arenas abiertas, los dos caminos con lo ya cobrado, lo de la Ronda de premio, las ligas y temporadas del Competitivo, las tropas de torre, los adornos que se tienen y el nivel. Lo demás (mazos, ajustes, estadísticas, cuánto llevan las misiones) lo pone el ordenador.
@@ -217,7 +218,7 @@ No puede ponerse monedas, cartas, cofres ni trofeos a mano, ni comprar sin tener
 
 ## 7. En línea
 
-Tiene su contrato: `docs/ROYALE-EN-LINEA.md`. Mientras siga cerrado (`ABIERTO` en `shared/royale/linea.js`), Online, Clan y el desafío en línea de cada evento están en el menú, como en el original, y su pantalla dice «¡Muy pronto!». Ningún rival de la máquina se hace pasar por un niño: los nombres de la máquina llevan «IA».
+Tiene su contrato: `docs/ROYALE-EN-LINEA.md`. Está abierto: Online (Clásico, Touchdown, Elección, 2 contra 2, Competitivo), Clan con sus guerras y el desafío en línea de cada evento. Con `ABIERTO` en `false` (`shared/royale/linea.js`) todo eso sigue en el menú y dice «¡Muy pronto!». Ningún rival de la máquina se hace pasar por un niño: los nombres de la máquina llevan «IA».
 
 ## 8. Pruebas
 

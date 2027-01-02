@@ -1,0 +1,14 @@
+{
+ "voz-es:fiesta-sopla": { "tipo": "voz", "voz": "dora", "texto": "¡Pide un deseo y sopla fuerte!" },
+ "ritmo:fiesta-palmas": { "tipo": "ritmo", "con": "palmada", "patron": "x.x.xx.x.x.x.xx.x", "paso": 0.2 },
+ "ritmo:fiesta-bombo-6": { "tipo": "ritmo", "con": "bombo", "golpes": 6, "cada": 0.7 },
+ "voz-es:fiesta-pregon": { "tipo": "voz", "voz": "dora", "texto": "¡Vecinas y vecinos: quedan inauguradas las fiestas del pueblo!" },
+ "ritmo:fiesta-batucada": { "tipo": "ritmo", "con": { "s": "silbato", "b": "bombo", "c": "caja", "a": "cencerro" }, "patron": "s...s...s...b.cab.cab.cab.cab", "paso": 0.16 },
+ "voz-pt:fiesta-carnaval": { "tipo": "voz", "voz": "dora-pt", "texto": "Bom Carnaval! Vamos dançar samba!" },
+ "musica:fiesta-sakura": { "tipo": "musica", "instrumento": "arpa", "tempo": 126, "notas": "la4 la4 si4:2 | la4 la4 si4:2 | la4 si4 do5 si4 | la4 si4:0.5 la4:0.5 fa4:2" },
+ "voz-es:fiesta-chupinazo": { "tipo": "voz", "voz": "alex", "texto": "¡Pamploneses, pamplonesas: viva San Fermín!" },
+ "voz-en:fiesta-pancake-day": { "tipo": "voz", "voz": "emma", "texto": "Happy Pancake Day!" },
+ "voz-fr:fiesta-poisson": { "tipo": "voz", "voz": "siwis", "texto": "Poisson d'avril !" },
+ "voz-it:fiesta-coriandoli": { "tipo": "voz", "voz": "sara", "texto": "A Carnevale lanciamo i coriandoli!" },
+ "musica:fiesta-muchacho-excelente": { "tipo": "musica", "instrumento": "trompeta", "tempo": 150, "notas": "mi5 mi5:0.5 mi5:0.5 re5:0.5 mi5:0.5 | fa5:1.5 mi5 mi5:0.5 | re5 re5:0.5 re5:0.5 do5:0.5 re5:0.5 | mi5:1.5 do5:1.5" }
+}

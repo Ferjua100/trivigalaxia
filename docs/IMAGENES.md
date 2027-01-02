@@ -222,7 +222,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
   cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
   que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
-- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900; con Palomitas y Píxel, 32, 320 y 960; con Compás, Personajes Célebres, Golazo y Libros, 36, 360 y 1080. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900; con Palomitas y Píxel, 32, 320 y 960; con Compás, Personajes Célebres, Golazo y Libros, 36, 360 y 1080; con Fiesta, cuando se abra su temporada, 37, 370 y 1110. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 

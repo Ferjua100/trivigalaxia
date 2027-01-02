@@ -1,0 +1,62 @@
+{
+ "voz-es:fiesta-sopla": {
+  "f": "5fb8fb2787a51c1ab0e0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «pide un deseo y sopla fuerte»"
+ },
+ "ritmo:fiesta-palmas": {
+  "f": "4aef2d0aeb7e31428785.mp3",
+  "estado": "bien",
+  "nota": "10 golpes, a su tiempo"
+ },
+ "ritmo:fiesta-bombo-6": {
+  "f": "4426caaaccee55f0724e.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "voz-es:fiesta-pregon": {
+  "f": "ae948a7cdf61d7a699a7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «vecinas y vecinos quedan inauguradas las fiestas del pueblo.»"
+ },
+ "ritmo:fiesta-batucada": {
+  "f": "12d2ecd250f9a379ed8c.mp3",
+  "estado": "bien",
+  "nota": "16 golpes, a su tiempo"
+ },
+ "voz-pt:fiesta-carnaval": {
+  "f": "218cfa93c87431a1b198.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Bom carnaval, vamos dançar samba!»"
+ },
+ "musica:fiesta-sakura": {
+  "f": "ddb5a7227814fdb8315d.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "voz-es:fiesta-chupinazo": {
+  "f": "f53b67d82eb74e6b2c05.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Pamploneses, Pamplonesas, Viva San Fermín.»"
+ },
+ "voz-en:fiesta-pancake-day": {
+  "f": "0044cfc2d90ac702f0d2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Happy Pancake Day!»"
+ },
+ "voz-fr:fiesta-poisson": {
+  "f": "ba7878745ea779bcbbc7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Poisson d'avril»"
+ },
+ "voz-it:fiesta-coriandoli": {
+  "f": "029cf246b0cc2bf3218e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Acarnevale lanciamo i coriandoli.»"
+ },
+ "musica:fiesta-muchacho-excelente": {
+  "f": "c10d523497bc2bf3a393.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ }
+}

@@ -66,7 +66,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 36 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 37 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -78,6 +78,7 @@ colores, estilo visual, `unlock`). Tipos de desbloqueo:
 | `stars`       | Al reunir `value` estrellas de Campaña                       |
 | `streak`      | Al haber venido `value` días, seguidos o no                   |
 | `achievement` | Al conseguir el logro `value`                                 |
+| `season`      | Se gana en la temporada `value` (docs/TEMPORADAS.md). Hasta que se abre, para el juego no existe: ni se ve, ni se compra, ni se regala |
 
 Además, un planeta puede salir como premio en cofres de oro (raro) y se puede **probar gratis** una
 vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
@@ -98,6 +99,7 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 - **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): desde el 501; en `relojes`, poner el reloj, y en `dinero`, pagar. Los dos planetas llevan
   `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas. Lo mismo con las de escuchar en `musica`, que lleva `"sounds": true` (docs/SONIDO.md §3).
 - Las preguntas sobre banderas de países van solo en `banderas`.
+- El 37, `fiesta` («Planeta Fiesta»), es el de la temporada de Carnaval y está escondido hasta que se abra: mientras tanto el juego enseña 36 planetas, 360 niveles y 1.080 estrellas; después, 37, 370 y 1.110.
 - **Cuántas hay**. Es la única tabla con los números por planeta: la escribe `node tools/count-questions.mjs --write` y los demás documentos remiten aquí.
 
 <!-- recuento: lo escribe tools/count-questions.mjs --write -->
@@ -139,7 +141,8 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Personajes Célebres (`personajes`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Golazo (`futbol`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Libros (`libros`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **36 planetas** | **33.019** | 19.354 | 7.392 | 4.601 | 600 | 370 | 702 | 8.458 | 9.307 | 8.126 | 7.128 |
+| Planeta Fiesta (`fiesta`) | 600 | 400 | 100 | 80 |  |  | 20 | 167 | 156 | 144 | 133 |
+| **37 planetas** | **33.619** | 19.754 | 7.492 | 4.681 | 600 | 370 | 722 | 8.625 | 9.463 | 8.270 | 7.261 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

@@ -2,6 +2,8 @@
 // desbloqueos. Los paquetes se cargan UNA vez al arrancar y quedan en memoria, congelados.
 // Encima de lo publicado van los cambios del profe (docs/AVISOS.md §2): este es el ÚNICO sitio que los aplica. list() y get() sirven los planetas ya
 // compuestos: con las preguntas cambiadas y sin las apagadas.
+// Los planetas de temporada (`unlock: { type: 'season', value: '<temporada>' }`) esperan fuera hasta que se abra la suya con openSeasons(): mientras tanto
+// para todo el juego es como si no existieran (docs/TEMPORADAS.md §2).
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +18,7 @@ import { loadMapCatalog } from './maps.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
 import { loadSoundCatalog } from './sounds.js';
 
-export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement']);
+export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement', 'season']);
 export const AUTO_UNLOCK_TYPES = Object.freeze(['level', 'stars', 'streak', 'achievement']);
 const PUBLIC_DIR = fileURLToPath(new URL('../../public', import.meta.url));
 const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -71,7 +73,7 @@ function validManifestEntry(entry) {
   if (!unlock || !UNLOCK_TYPES.includes(unlock.type)) return 'unlock.type no válido';
   if (['coins', 'gems'].includes(unlock.type) && !(Number.isInteger(unlock.price) && unlock.price > 0)) return 'unlock.price no válido';
   if (['level', 'stars', 'streak'].includes(unlock.type) && !(Number.isInteger(unlock.value) && unlock.value > 0)) return 'unlock.value no válido';
-  if (unlock.type === 'achievement' && (typeof unlock.value !== 'string' || !unlock.value)) return 'unlock.value no válido';
+  if (['achievement', 'season'].includes(unlock.type) && (typeof unlock.value !== 'string' || !unlock.value)) return 'unlock.value no válido';
   return null;
 }
 
@@ -219,15 +221,24 @@ export default function createPacksService(ctx) {
   const { db } = ctx;
   const loaded = loadPacks(ctx.config.CONTENT_DIR, ctx.log, ctx.config.PUBLIC_DIR);
   /** @type {Map<string, Pack>} */
-  const published = new Map(loaded.packs.map((p) => [p.id, p]));
+  const every = new Map(loaded.packs.map((p) => [p.id, p]));
+  /** Temporadas que ya se han abierto alguna vez. Vacío: los planetas de temporada no se ven, no se compran, no se regalan y no salen en ninguna partida. @type {Set<string>} */
+  let seasons = new Set();
+  const isOut = (pack) => pack.unlock.type !== 'season' || seasons.has(pack.unlock.value);
+  /** Los que existen para el juego ahora mismo, tal como se publicaron. */
+  let out = loaded.packs.filter(isOut);
+  /** El mismo, si ya existe para el juego. */
+  const published = (packId) => { const pack = every.get(packId); return pack && isOut(pack) ? pack : null; };
   const publishedQuestions = new Map(loaded.packs.flatMap((p) => p.questions.map((q) => [q.id, q])));
   /** Lo que se sirve: lo publicado con los cambios del profe. @type {{ list: Pack[], byId: Map<string, Pack>, made: Map<string, string> }} */
-  let served = { list: loaded.packs, byId: published, made: new Map() };
+  let served = { list: out, byId: new Map(out.map((p) => [p.id, p])), made: new Map() };
   /** Los cambios guardados de preguntas que existen, por su id (judgeFix). @type {Map<string, object>} */
   let fixes = new Map();
   let revision = 0;
   const freeIds = loaded.packs.filter((p) => p.unlock.type === 'free').map((p) => p.id);
   ctx.log.info(`planetas cargados: ${loaded.packs.length} (${loaded.packs.map((p) => p.id).join(', ') || 'ninguno'})`);
+  const waiting = loaded.packs.filter((p) => !isOut(p));
+  if (waiting.length) ctx.log.info(`planetas que esperan a su temporada: ${waiting.map((p) => p.id).join(', ')}`);
 
   const sql = {
     owned: db.prepare('SELECT pack_id AS id FROM owned_packs WHERE user_id = ?'),
@@ -250,14 +261,14 @@ export default function createPacksService(ctx) {
       if (original) next.set(row.questionId, judgeFix(original, row, loaded.rules, fixes.get(row.questionId)));
     }
     const byPack = Map.groupBy(next.values(), ({ original }) => original.packId), made = new Map();
-    const list = loaded.packs.map((pack) => {
+    const list = out.map((pack) => {
       const own = byPack.get(pack.id) ?? [];
       if (!own.length) return pack;
       const kept = composeQuestions(pack, own);
       for (const { original } of kept.refused) ctx.log.warn(`pregunta «${original.id}»: el profe la apagó, pero sigue encendida: a su planeta le quedarían muy pocas`);
       const recipe = JSON.stringify(own.map(({ original, row, off, stale }) => [original.id, off, stale ? null : row.changes]));
       made.set(pack.id, recipe);
-      if (served.made.get(pack.id) === recipe) return served.byId.get(pack.id);
+      if (served.made.get(pack.id) === recipe && served.byId.has(pack.id)) return served.byId.get(pack.id);
       const byDifficulty = Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, kept.questions.filter((q) => q.d === d)]));
       return deepFreeze({ ...pack, questions: kept.questions, byDifficulty, questionCounts: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, byDifficulty[d].length])) });
     });
@@ -265,8 +276,24 @@ export default function createPacksService(ctx) {
     served = { list, byId: new Map(list.map((pack) => [pack.id, pack])), made };
     revision += 1;
   }
+  const storedFixes = () => db.prepare('SELECT question_id AS questionId, base_hash AS baseHash, off, changes, updated_at AS updatedAt FROM question_fixes').all();
+
+  /**
+   * Dice qué temporadas están abiertas o ya pasaron: sus planetas empiezan a existir. Lo llama el calendario de temporadas al arrancar y al cambiar de día.
+   * Abrir no da el planeta a nadie: eso es de rewards.grant() y de la tienda. Nunca quita a nadie lo suyo, porque una temporada pasada sigue en la lista.
+   * @param {Iterable<string>} ids @returns {boolean} true si ha cambiado algo
+   */
+  function openSeasons(ids) {
+    const next = new Set(ids);
+    if (next.size === seasons.size && [...next].every((id) => seasons.has(id))) return false;
+    seasons = next;
+    out = loaded.packs.filter(isOut);
+    setFixes(storedFixes());
+    return true;
+  }
+
   // Ya al construirse: ningún servicio llega a ver lo publicado sin los cambios.
-  setFixes(db.prepare('SELECT question_id AS questionId, base_hash AS baseHash, off, changes, updated_at AS updatedAt FROM question_fixes').all());
+  setFixes(storedFixes());
   const stale = [...fixes.values()].filter((fix) => fix.stale).length;
   if (fixes.size) ctx.log.info(`preguntas cambiadas o apagadas por el profe: ${fixes.size}${stale ? ` (${stale} sin aplicar: el juego trae otra)` : ''}`);
 
@@ -301,13 +328,13 @@ export default function createPacksService(ctx) {
    */
   function ownedIds(userId) {
     const owned = new Set(freeIds);
-    for (const row of sql.owned.all(userId)) if (published.has(row.id)) owned.add(row.id);
-    return loaded.packs.filter((p) => owned.has(p.id)).map((p) => p.id);
+    for (const row of sql.owned.all(userId)) if (published(row.id)) owned.add(row.id);
+    return out.filter((p) => owned.has(p.id)).map((p) => p.id);
   }
 
   /** ¿El planeta es del usuario? (los gratuitos siempre). */
   function owns(userId, packId) {
-    const pack = published.get(packId);
+    const pack = published(packId);
     if (!pack) return false;
     return pack.unlock.type === 'free' || Boolean(sql.owns.get(userId, packId));
   }
@@ -349,6 +376,7 @@ export default function createPacksService(ctx) {
    * - stars:       current = estrellas de Aventura, target = value
    * - streak:      current = días que ha venido (seguidos o no), target = value
    * - achievement: current = 0|1, target = 1, value = id del logro
+   * - season:      current = 0|1 (1 = ya lo tiene), target = 1, value = id de la temporada
    * `done` significa «cumple el requisito» (en coins/gems todavía hay que comprarlo).
    * @param {object} user  User interno
    * @param {Pack} pack
@@ -366,6 +394,7 @@ export default function createPacksService(ctx) {
       case 'stars': return progress(context.stars, unlock.value, { value: unlock.value });
       case 'streak': return progress(context.streak, unlock.value, { value: unlock.value });
       case 'achievement': return progress(context.achievements.has(unlock.value) ? 1 : 0, 1, { value: unlock.value });
+      case 'season': return progress(base.owned ? 1 : 0, 1, { value: unlock.value });
       default: return { ...base, current: 0, target: 1, done: false };
     }
   }
@@ -446,7 +475,10 @@ export default function createPacksService(ctx) {
     /** Sube con cada setFixes(). */
     revision: () => revision,
     /** Los planetas tal como se publicaron, sin los cambios del profe: para lo que no va de jugar (la biblioteca de sonidos). */
-    published: () => loaded.packs,
+    published: () => out,
+    openSeasons,
+    /** ids de todos los cargados, también los que esperan a su temporada. */
+    allIds: Object.freeze(loaded.packs.map((p) => p.id)),
     /** Con qué se comprueba una pregunta suelta. */
     rules: loaded.rules,
     /** ids de los planetas gratuitos cargados. */

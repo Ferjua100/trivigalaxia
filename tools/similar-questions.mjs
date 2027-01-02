@@ -52,6 +52,9 @@ export const REJECTED = [
   ['futbol-1-038', 'futbol-1-128'], ['futbol-3-048', 'futbol-3-062'], ['futbol-3-063', 'futbol-2-068'], ['futbol-3-070', 'futbol-2-005'], ['futbol-4-058', 'futbol-4-207'], ['futbol-4-220', 'futbol-2-210'],
   ['futbol-2-210', 'futbol-2-215'], ['futbol-4-130', 'futbol-1-114'], ['futbol-1-002', 'futbol-1-203'], ['libros-3-109', 'libros-1-122'], ['libros-4-120', 'libros-2-112'], ['libros-4-120', 'libros-2-122'],
   ['libros-2-112', 'libros-2-122'], ['libros-2-076', 'libros-2-084'], ['libros-4-023', 'libros-1-033'],
+  ['fiesta-1-045', 'fiesta-1-114'], ['fiesta-2-090', 'fiesta-1-041'], ['fiesta-3-044', 'fiesta-2-128'], ['fiesta-3-044', 'fiesta-2-050'], ['fiesta-3-077', 'fiesta-1-064'], ['fiesta-4-013', 'fiesta-4-074'], ['fiesta-4-071', 'fiesta-1-055'],
+  ['fiesta-4-089', 'fiesta-2-094'], ['fiesta-1-136', 'fiesta-1-217'], ['fiesta-2-105', 'fiesta-2-114'], ['fiesta-3-107', 'fiesta-1-129'], ['fiesta-3-107', 'fiesta-3-204'], ['fiesta-3-115', 'fiesta-2-123'], ['fiesta-4-107', 'fiesta-3-113'],
+  ['fiesta-1-208', 'fiesta-1-216'], ['fiesta-2-212', 'fiesta-1-031'], ['fiesta-3-207', 'fiesta-2-069'], ['fiesta-1-071', 'fiesta-1-126'], ['fiesta-1-085', 'fiesta-1-140'], ['fiesta-4-091', 'fiesta-3-001'],
 ];
 
 const STOP = new Set(`el la los las un una unos unas de del al a en y o u que quien quienes cual cuales como cuando donde cuanto cuanta cuantos cuantas por para con sin sobre

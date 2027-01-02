@@ -13,7 +13,7 @@ import { fails, ok } from '../solo-kit.js';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(ROOT, 'content', 'packs.manifest.json'), 'utf8')).packs;
 const OLD = manifest.filter((p) => p.order < 23).map((p) => p.id);
-const COUNT = manifest.length; // 23, y los que vengan después
+const COUNT = manifest.filter((p) => p.unlock.type !== 'season').length; // 23, y los que vengan después (los de temporada esperan escondidos)
 
 async function setup(t) {
   const srv = await startOnlineServer({ config: { CONTENT_DIR: join(ROOT, 'content'), PUBLIC_DIR: join(ROOT, 'public') } });

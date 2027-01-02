@@ -37,7 +37,7 @@ export default function createControlService(ctx) {
     set: ctx.db.prepare('INSERT INTO app_kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'),
     owners: ctx.db.prepare('SELECT pack_id AS id, COUNT(*) AS n FROM owned_packs GROUP BY pack_id'),
   };
-  const packIds = packs.list().map((pack) => pack.id);
+  const packIds = packs.allIds;   // también los que esperan a su temporada: si se guardó uno apagado, sigue apagado el día que se abre
   const freeIds = packs.freeIds();
   const listeners = [];
   let version = 1;

@@ -10,7 +10,7 @@ Solo cuentas de profe (`teacher_required` 403 en todas las rutas de `/api/teache
 El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar partida, comprar, crear sala, etc.
 
 ### 1.1 Interruptores de planetas
-- El profe apaga y enciende cualquiera de los 36 planetas cuando quiera. **Al menos un planeta GRATIS tiene que quedar encendido**
+- El profe apaga y enciende cualquiera de los 36 planetas cuando quiera (los de una temporada que aún no se ha abierto no salen en el panel: docs/TEMPORADAS.md §2). **Al menos un planeta GRATIS tiene que quedar encendido**
   (409 `conflict`, `reason: 'last_free_pack'`): una cuenta nueva siempre tiene algo que jugar y el reto diario sale de ellos.
 - **Apagar no quita nada**: quien lo tenía lo conserva con sus estrellas y su progreso, y todo vuelve igual al encenderlo.
 - Apagado, para todos (también para el profe): no sale en Partida rápida, Contrarreloj, Supervivencia, Escalera estelar, Campaña, prueba del día,
@@ -185,7 +185,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 ### 1.6 La cuenta de profe lo tiene todo abierto
 Decisión del dueño: «que la cuenta de profe tenga todo desbloqueado para enseñarlo».
 
-- **Qué se abre**: los 36 planetas y los que se añadan (los de la tienda y los que se ganan), todos los niveles y jefes de la Campaña, todos los mapas,
+- **Qué se abre**: los 36 planetas y los que se añadan (los de la tienda y los que se ganan; los de temporada, desde que se abre la suya), todos los niveles y jefes de la Campaña, todos los mapas,
   zonas, crucigramas, gigantes y el nivel experto de Crucigramas (y sus fondos en los crucigramas para amigos), los guías (también Suspiro, fuera de
   temporada), los avatares, marcos, temas y títulos (también los de liga, logro, cofre y gigante). Los paquetes de otros profes en la tienda ya lo estaban (§1.3).
 - **Es un permiso que se calcula, no un regalo que se guarda.** No entra nada en su inventario ni se gastan monedas, y no suben el nivel, los logros, las

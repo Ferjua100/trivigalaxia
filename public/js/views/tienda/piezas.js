@@ -144,6 +144,7 @@ export function comoSeConsigue(regla, volver = null) {
     case 'giant': return { corto: `Gigante ${DE_MAPA[regla.value] ?? 'de un mapa'}`, icono: 'escudo', ir: { label: 'Ver su mapa', icon: 'aventura', to: `/crucigramas/mapas/${regla.value}` } };
     case 'birds': return { corto: `En ${BIRDS_NAME}`, icono: 'jugar', ir: { label: `Ir a ${BIRDS_NAME}`, icon: 'jugar', to: '/birds' } };
     case 'chest': return { corto: 'En cofres', icono: 'cofre-oro', ir: { label: 'Ver cofres', icon: 'cofre-oro', to: '/tienda', query: { seccion: 'cofres' } } };
+    case 'season': return { corto: 'De temporada', icono: 'calendario', ir: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' } };
     default: return { corto: 'Se gana jugando', icono: 'jugar', ir: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' } };
   }
 }

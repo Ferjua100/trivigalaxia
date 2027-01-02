@@ -80,6 +80,7 @@ const SUBJECTS = {
   personajes: 'Jugar a «¿Quién soy?»: uno piensa en alguien famoso y los demás preguntan, y solo vale contestar sí o no.',
   futbol: 'Inventar un equipo: un nombre, dos colores para la camiseta y una mascota. ¡Dibujadlo!',
   libros: 'Coger un cuento que os guste, tapar la última página e inventar otro final.',
+  fiesta: 'Hacer un antifaz con cartulina y una goma, y contar cómo era una fiesta cuando los mayores eran pequeños.',
   records: 'Medir juntos algo de casa: qué es lo más largo, lo más alto y lo que más pesa.',
 };
 const ALWAYS = ['Leer juntos la pregunta entera antes de mirar las respuestas.', 'Diez minutos, dos veces por semana, valen más que una hora el domingo.'];

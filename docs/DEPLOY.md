@@ -735,6 +735,8 @@ haciendo, pero sin sus dibujos ni sus sonidos hasta que actualices otra vez.
 
 **Planetas Compás, Personajes Célebres, Golazo y Libros.** Igual que Súper y Hechizo, también a 600 monedas cada uno.
 
+**Planeta Fiesta.** Viene con el juego, pero no se ve, no se compra ni se regala hasta que se abra la temporada de Carnaval (docs/TEMPORADAS.md §2). El servidor lo dice al arrancar: «planetas que esperan a su temporada: fiesta».
+
 **Poner el reloj y pagar** (docs/HACER.md). Al actualizar no hay que hacer nada ni cambia la base de datos. Quien tuviera el juego abierto sigue con lo suyo,
 sin esas preguntas hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

@@ -36,6 +36,7 @@ export function howToGet(obtain) {
     case 'chest': return 'Solo sale en los cofres. ¡Suerte!';
     case 'giant': return `Completa el gigante de ${CROSSWORD_MAPS.find((map) => map.id === obtain.value)?.name ?? obtain.value}.`.replace(' de El ', ' del ').replace(' de La ', ' de la ');
     case 'birds': return obtain.como ? `En ${BIRDS_NAME}: ${obtain.como[0].toLowerCase()}${obtain.como.slice(1)}.` : `Se consigue jugando a ${BIRDS_NAME}.`;
+    case 'season': return 'Se gana jugando en su temporada.';
     default: return 'Todavía no se puede conseguir.';
   }
 }

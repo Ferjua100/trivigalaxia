@@ -23,7 +23,7 @@ escribir: un dictado es `write` + `snd`). Puede llevar además `img`. No cambian
 ## 2. Los sonidos (`tools/sounds/`)
 
 - Todo se genera en desarrollo; en producción solo hay MP3 mono (≤ 64 kbps, ≤ 60 KB, 0,4-9 s, mismo volumen percibido, sin silencio sobrante) en `public/snd/q/<hash>.mp3` (hash opaco)
-  y `content/sounds.json` (`{ "<ref>": { "f", "ms" } }`, no se publica). Ni el nombre ni los metadatos del archivo delatan la respuesta. Total ≤ 22 MB (21,1 con Compás, Personajes Célebres, Golazo y Libros).
+  y `content/sounds.json` (`{ "<ref>": { "f", "ms" } }`, no se publica). Ni el nombre ni los metadatos del archivo delatan la respuesta. Total ≤ 22 MB (21,1 con Compás, Personajes Célebres, Golazo y Libros; 21,4 con Fiesta).
 - Recetas declarativas por planeta en `tools/sounds/recetas/<planeta>.json` (`ref → receta`): `voz` (idioma, voz, texto o fonemas, velocidad), `musica` (instrumento y notas), `ritmo`
   (golpes), `grabacion` (origen, corte) y `capas` (varias de estas a la vez o una detrás de otra; `tools/sounds/CATALOGO.md`). `tools/sounds/build.py` construye solo lo que falta, `--sin-usar` borra lo que sobra. Determinista. Los modelos y grabaciones de origen NO van al repositorio:
   un script los descarga (`tools/sounds/README.md`).

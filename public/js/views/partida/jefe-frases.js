@@ -63,6 +63,11 @@ const BOSS_LINES = {
     won: () => '¡La última página! Creía que no la vería nadie. Desde hoy, el final lo escribes tú.',
     none: () => '¡Te has quedado en el prólogo! Te guardo el sitio con la cinta: vuelve cuando quieras.',
   },
+  fiesta: {
+    intro: (n) => `¡Pasen y vean! Soy el Guardián de Fiesta y escondo ${n} preguntas detrás del antifaz. ¡Que suene el tambor!`,
+    won: () => '¡Lluvia de confeti para ti! Me quito el antifaz: la fiesta es tuya.',
+    none: () => '¡Sigo con el antifaz puesto! La fiesta no se acaba: vuelve a bailar cuando quieras.',
+  },
 };
 /** @param {'intro'|'won'|'none'} when al entrar, al ganarle o si no se le ha dado ni un golpe @returns {string|undefined} */
 export const bossLine = (pack, when, { total } = {}) => BOSS_LINES[pack?.id]?.[when]?.(total);

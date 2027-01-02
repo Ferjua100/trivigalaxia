@@ -174,6 +174,11 @@ export function unlockInfo(pack, achievements = null) {
         progress: prog, price: null, action: { label: 'Ver mis logros', href: '#/logros', icon: 'logros' }, color: 'accent',
       };
     }
+    case 'season':
+      return {
+        type: u.type, icon: 'calendario', short: 'De temporada', long: 'Este planeta se gana jugando en su temporada. No se compra.',
+        hint: '', progress: null, price: null, action: null, color: 'accent',
+      };
     default:
       return { type: 'free', icon: 'check', short: 'Gratis', long: 'Este planeta es tuyo desde el principio.', hint: '', progress: null, price: null, action: null, color: 'ok' };
   }

@@ -769,6 +769,16 @@ piata | Piñata | fiesta, cumpleaños, México
 santa-claus | Papá Noel | Navidad, regalos
 sled | Trineo | nieve, invierno
 wrapped-gift | Regalo | cumpleaños, sorpresa, lazo
+disguised-face | Cara disfrazada | disfraz, carnaval, gafas, bigote
+person-juggling | Malabarista | circo, bolas, malabares
+firecracker | Petardo | pólvora, ruido, fiesta
+mirror-ball | Bola de espejos | baile, luces, fiesta
+red-envelope | Sobre rojo | Año Nuevo chino, suerte, regalo
+diya-lamp | Lamparita de aceite | Diwali, India, luz
+carp-streamer | Peces de tela | Japón, Día del Niño, carpas, viento
+japanese-dolls | Muñecas japonesas | Japón, Día de las Niñas, fiesta
+tanabata-tree | Bambú con deseos | Japón, Tanabata, papelitos
+menorah | Candelabro de nueve brazos | Janucá, velas, luces
 
 ## Cuentos y mitos
 crystal-ball | Bola de cristal | adivinar, magia
